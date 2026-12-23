@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { call, money, type CaseDetail } from "@/lib/api";
+import { money, start, type CaseDetail } from "@/lib/api";
 import { Problem } from "./frame";
 import { Signature } from "./signature";
 
@@ -46,7 +46,7 @@ export function Approval({ data, onDecided }: { data: CaseDetail; onDecided: () 
     setBusy(true);
     setProblem(null);
     try {
-      await call(`/approvals/${approval.id}/${path}`, given);
+      await start(`/approvals/${approval.id}/${path}`, given);
       onDecided();
     } catch (error) {
       setProblem((error as Error).message);

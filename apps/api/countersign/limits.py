@@ -5,13 +5,18 @@ from collections import defaultdict, deque
 
 from fastapi import HTTPException, Request
 
+from countersign.config import settings
+
 
 class HourlyLimit:
     def __init__(self) -> None:
         self._seen: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 
     def check(self, request: Request, kind: str, limit: int) -> None:
-        who, now = request.client.host if request.client else "unknown", time.monotonic()
+        who = request.client.host if request.client else "unknown"
+        if settings.on_vercel:  # Vercel sets this header itself, so visitors cannot fake it
+            who = request.headers.get("x-real-ip", who)
+        now = time.monotonic()
         if len(self._seen) > 10_000:
             self._seen.clear()  # keep memory bounded, even under attack
         recent = self._seen[(who, kind)]

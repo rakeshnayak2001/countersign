@@ -51,7 +51,7 @@ export type Event = {
   data: Record<string, any>;
 };
 
-export async function call<T>(path: string, body?: unknown): Promise<T> {
+async function send(path: string, body?: unknown): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(API + path, {
@@ -67,7 +67,17 @@ export async function call<T>(path: string, body?: unknown): Promise<T> {
     const detail = (await response.json().catch(() => null))?.detail;
     throw new Error(typeof detail === "string" ? detail : `The server refused this (${response.status}).`);
   }
-  return response.json();
+  return response;
+}
+
+export async function call<T>(path: string, body?: unknown): Promise<T> {
+  return (await send(path, body)).json();
+}
+
+/** Starts work on the server. It answers at once, then holds the request open until it is done. */
+export async function start(path: string, body: unknown = {}): Promise<void> {
+  const response = await send(path, body);
+  void response.text().catch(() => {}); // progress arrives through the live stream instead
 }
 
 const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });

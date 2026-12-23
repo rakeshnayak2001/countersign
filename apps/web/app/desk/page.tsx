@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Problem } from "@/components/frame";
-import { call, money, type CaseRow } from "@/lib/api";
+import { call, money, start, type CaseRow } from "@/lib/api";
 
 const GROUPS: { title: string; empty: string; has: CaseRow["status"][] }[] = [
   { title: "Needs you", empty: "Nothing is waiting for a decision.", has: ["needs_you"] },
@@ -63,7 +63,7 @@ export default function Desk() {
           <p className="mt-3 max-w-[38rem]">Open an invoice and hand it to the agents, or start the next three together.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="button button-main" disabled={starting || next.length === 0} onClick={() => act(async () => { for (const row of next) await call(`/cases/${row.id}/run`, {}); })}>
+          <button className="button button-main" disabled={starting || next.length === 0} onClick={() => act(async () => { for (const row of next) await start(`/cases/${row.id}/run`); })}>
             {next.length ? `Start the next ${next.length === 1 ? "one" : next.length}` : "All started"}
           </button>
           <button className="button" disabled={starting} onClick={() => act(() => call("/reset", {}))}>Reset the desk</button>

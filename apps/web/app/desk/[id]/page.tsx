@@ -7,7 +7,7 @@ import { Approval } from "@/components/approval";
 import { Document } from "@/components/document";
 import { Problem } from "@/components/frame";
 import { Team } from "@/components/team";
-import { API, call, money, type CaseDetail, type Event } from "@/lib/api";
+import { API, call, money, start, type CaseDetail, type Event } from "@/lib/api";
 import { describe } from "@/lib/story";
 
 export default function CasePage() {
@@ -43,9 +43,9 @@ export default function CasePage() {
     return () => source.close();
   }, [working, id, load]);
 
-  async function start() {
+  async function handOver() {
     try {
-      await call(`/cases/${id}/run`, {});
+      await start(`/cases/${id}/run`);
       setFields([]);
       setPicked(null);
       await load();
@@ -78,7 +78,7 @@ export default function CasePage() {
 
       <div className="mt-8 grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="lg:order-2">
-          <div aria-live="polite"><Outcome data={data} working={working} onStart={start} /></div>
+          <div aria-live="polite"><Outcome data={data} working={working} onStart={handOver} /></div>
           {data.approval && !working && <Approval key={data.approval.id} data={data} onDecided={load} />}
           {events.length > 0 && (
             <section className="mt-8">

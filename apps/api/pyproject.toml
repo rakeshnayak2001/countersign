@@ -16,7 +16,7 @@ dependencies = [
   "psycopg[binary]",
   "pydantic",
   "pydantic-settings",
-  "pymupdf",
+  "pymupdf<2",
   "pyyaml",
   "sqlalchemy",
   "uvicorn",
@@ -30,6 +30,9 @@ dev = [
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.vercel]
+entrypoint = "countersign.main:app"
 
 [tool.ruff]
 line-length = 100

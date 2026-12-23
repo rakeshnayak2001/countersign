@@ -71,7 +71,7 @@ def test_critical_approval_end_to_end(client):
     case = run(client, "New bank details")
     url = f"/approvals/{case['approval']['id']}/approve"
     assert client.post(url, json={"reason": "Called them"}).status_code == 409
-    assert client.post(url, json={"reason": "Called them", "verified": True}).status_code == 200
+    assert client.post(url, json={"reason": "Called them", "verified": True}).status_code == 202
     done = client.get(f"/cases/{case['id']}").json()
     assert done["status"] == "done"
     assert done["payment"]["account"] == done["vendor_on_file"]["bank_account"]
@@ -83,7 +83,7 @@ def test_edit_email_then_approve(client):
     case = run(client, "Charges more than we agreed")
     url = f"/approvals/{case['approval']['id']}/approve"
     assert client.post(url, json={"amount": 5}).status_code == 422
-    assert client.post(url, json={"body": "Hello, please check."}).status_code == 200
+    assert client.post(url, json={"body": "Hello, please check."}).status_code == 202
     done = client.get(f"/cases/{case['id']}").json()
     assert (done["status"], done["email"]["body"]) == ("with_vendor", "Hello, please check.")
 
@@ -92,7 +92,7 @@ def test_reject_and_ask(client):
     case = run(client, "Correct, but a large amount")
     approval = case["approval"]["id"]
     asked = client.post(f"/approvals/{approval}/ask", json={"question": "Do we know them?"})
-    assert asked.status_code == 200
+    assert asked.status_code == 202
     again = client.get(f"/cases/{case['id']}").json()
     assert again["approval"]["id"] == approval
     assert again["summary"]["findings"][-1]["question"] == "Do we know them?"

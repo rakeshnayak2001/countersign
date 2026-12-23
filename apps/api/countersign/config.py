@@ -1,14 +1,19 @@
 import re
 from pathlib import Path
 
-from pydantic import SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="COUNTERSIGN_", env_file=".env", extra="ignore")
 
-    database_url: str = "postgresql+psycopg://countersign:countersign@localhost:5432/countersign"
+    # Vercel's Neon integration sets DATABASE_URL by itself.
+    database_url: str = Field(
+        default="postgresql+psycopg://countersign:countersign@localhost:5432/countersign",
+        validation_alias=AliasChoices("COUNTERSIGN_DATABASE_URL", "DATABASE_URL"),
+    )
+    on_vercel: bool = Field(default=False, validation_alias="VERCEL")
     approval_ttl_hours: int = 72
     documents_dir: Path = Path("data/invoices")
 
