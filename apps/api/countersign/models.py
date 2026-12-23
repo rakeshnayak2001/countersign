@@ -59,6 +59,7 @@ class Case(Base):
     status: Mapped[str] = mapped_column(default="new")
     document_path: Mapped[str | None]
     invoice: Mapped[dict[str, Any] | None]  # InvoiceData once extracted
+    extraction: Mapped[dict[str, Any] | None]  # how it was read, and whether that was verified
     notes: Mapped[list[Any]] = mapped_column(default=list)
     tags: Mapped[list[Any]] = mapped_column(default=list)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

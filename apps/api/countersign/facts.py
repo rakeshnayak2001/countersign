@@ -88,6 +88,7 @@ def build_facts(session: Session, action: Action, now: datetime) -> Facts:
         invoice = InvoiceData.model_validate(case.invoice)
         problems = find_match_problems(session, invoice, action.vendor_id)
         known |= {
+            "reading_verified": (case.extraction or {}).get("verified"),
             "amount_matches_invoice": (action.amount, action.currency)
             == (invoice.total, invoice.currency),
             "po_found": problems is not None,

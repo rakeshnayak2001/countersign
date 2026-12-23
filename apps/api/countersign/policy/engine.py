@@ -47,6 +47,7 @@ class Facts(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    reading_verified: bool | None = None
     amount: int | None = None
     vendor_total_7d: int | None = None  # includes this payment, so splitting does not help
     vendor_age_days: int | None = None

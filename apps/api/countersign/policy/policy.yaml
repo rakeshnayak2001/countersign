@@ -2,7 +2,7 @@
 #
 # The highest matching risk wins. If nothing matches, the action is High.
 # Change the version whenever a rule changes: approvals given under an old version stop working.
-version: "2026-12-23.1"
+version: "2026-12-23.2"
 
 rules:
   # Critical: approval, a typed reason and a separate verification tick
@@ -30,6 +30,12 @@ rules:
     why: Changing bank details is the most common way invoice fraud works.
 
   # High: one human approval
+  - id: unverified_reading
+    risk: high
+    actions: [schedule_payment]
+    when: [{fact: reading_verified, op: is, value: false}]
+    why: We could not confirm that the invoice was read correctly.
+
   - id: large_payment
     risk: high
     actions: [schedule_payment]

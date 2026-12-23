@@ -4,13 +4,22 @@ version = "0.1.0"
 description = "AI agents that process invoices and stop for a human signature before anything risky"
 requires-python = ">=3.12"
 dependencies = [
-  "alembic", "fastapi", "psycopg[binary]", "pydantic", "pydantic-settings",
-  "pyyaml", "sqlalchemy", "uvicorn",
+  "alembic",
+  "fastapi",
+  "google-genai>=3.12.0",
+  "httpx2>=2.18.1",
+  "psycopg[binary]",
+  "pydantic",
+  "pydantic-settings",
+  "pymupdf",
+  "pyyaml",
+  "sqlalchemy",
+  "uvicorn",
 ]
 
 [dependency-groups]
 dev = [
-  "httpx2", "mypy", "opencv-python-headless", "pymupdf", "pytest", "reportlab", "ruff", "types-PyYAML",
+  "mypy", "opencv-python-headless", "pytest", "reportlab", "ruff", "types-PyYAML",
 ]
 
 [build-system]

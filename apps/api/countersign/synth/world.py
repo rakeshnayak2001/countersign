@@ -104,6 +104,7 @@ class World:
                     created_at=NOW,
                     document_path=f"{case.id:03d}.pdf",
                     invoice=case.invoice.model_dump(mode="json") if extracted else None,
+                    extraction={"verified": True} if extracted else None,
                 )
             )
         session.flush()

@@ -2,7 +2,7 @@
 
 **AI agents that process supplier invoices, and stop for a human signature before anything risky.**
 
-> Status: phases 1 and 2 of 10 are done. The policy gate, approvals and mock ledger work and are tested. The AI agents and the web app are not built yet.
+> Status: phases 1 to 3 of 10 are done. Invoices can be read, checked, matched and sent through the policy gate. The Planner, Investigator and Reviewer agents and the web app are not built yet.
 
 Everything here is fictional: companies, invoices and payments. Payments go to a mock ledger, and no real money can move.
 
@@ -21,13 +21,14 @@ If a fact is unknown, it counts against the action. If no rule matches, a person
 
 ## What works today
 
+- An Extractor that reads PDFs and scans with Gemini, then checks the reading: values must be printed in the PDF, and scans are read twice
 - Three-way match of invoice, purchase order and delivery receipt
 - Approvals tied to a fingerprint of the exact action, with expiry
 - One payment per case, even with simultaneous requests
 - An audit log that the database refuses to change
 - 88 labelled test invoices, including poor scans, duplicates, changed bank details and 12 prompt injections
 
-No AI benchmark exists yet, so none is shown.
+No reading accuracy has been measured yet, so none is shown.
 
 ## Run it
 
@@ -45,6 +46,13 @@ uv run alembic upgrade head
 uv run pytest
 uv run python -m countersign.synth   # writes the invoices to data/invoices
 ```
+
+## Measure reading accuracy
+
+Get a [Gemini API key](https://aistudio.google.com/apikey), then either:
+
+- **On GitHub:** save it as a repository secret called `GEMINI_API_KEY`, then run *Reading benchmark* from the Actions tab.
+- **On your computer:** copy `.env.example` to `.env`, add the key, and run `uv run python -m countersign.evals.extraction`.
 
 ## Read more
 

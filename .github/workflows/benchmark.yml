@@ -1,0 +1,31 @@
+# Run by hand from the Actions tab. Needs a repository secret called GEMINI_API_KEY.
+name: Reading benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      split: {type: choice, options: [dev, held_out], default: dev}
+      limit: {description: How many invoices (blank for all), default: ""}
+permissions: {contents: read}
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults: {run: {working-directory: apps/api}}
+    env:
+      SPLIT: ${{ inputs.split }}
+      LIMIT: ${{ inputs.limit }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install uv && uv sync --frozen
+      - name: Read the invoices
+        env:
+          COUNTERSIGN_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set -o pipefail
+          uv run python -m countersign.evals.extraction --split "$SPLIT" ${LIMIT:+--limit "$LIMIT"} \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: reading-results, path: apps/api/data/extraction.json, if-no-files-found: ignore}

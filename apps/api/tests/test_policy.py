@@ -10,6 +10,7 @@ from countersign.schemas import AddNote, EmailVendor, SchedulePayment, TagCase, 
 
 PAY = SchedulePayment(case_id=1, vendor_id=1, amount=100, currency="INR", pay_to_account="A")
 SAFE = Facts(
+    reading_verified=True,
     amount=5_000_000,
     vendor_total_7d=20_000_000,
     vendor_age_days=30,
@@ -36,6 +37,7 @@ def test_small_clean_payment_runs_automatically():
 
 
 RULE_CASES = [
+    ("unverified_reading", Risk.HIGH, {"reading_verified": False}),
     ("bank_account_not_on_file", Risk.CRITICAL, {"account_matches_master": False}),
     ("invoice_shows_new_bank_account", Risk.CRITICAL, {"invoice_account_matches_master": False}),
     ("suspected_duplicate", Risk.CRITICAL, {"duplicate_suspected": True}),

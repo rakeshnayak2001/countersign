@@ -18,7 +18,22 @@
 
 **Test labels come from how a case was built, not from the gate.** Otherwise the test would only prove that the gate agrees with itself.
 
+**The model copies, code converts.** The model returns `1,23,456.00` exactly as printed, and Python turns it into paise. An unclear amount such as `1.234,50` is refused, not guessed.
+
+**Every reading is checked.** In a digital PDF, each copied value must appear in the PDF's own text, which catches both misreadings and a model that was tricked into lying. A scan has no text, so it is read twice and both readings must agree. A failed check does not discard the invoice, but a person must approve it. *Cost:* scans need two model calls, and the same mistake made twice would pass this check. The order match, the arithmetic and the account on file are the next lines of defence.
+
+**The model's confidence can only add caution.** Models are often confidently wrong, so high confidence never unlocks anything.
+
+**The Matcher has no model in it.** The brief calls it an agent, but comparing numbers has one right answer. Plain code is free, instant and testable.
+
+**Payments use the account on file, never the one on the invoice.** Even if every check failed, an invoice cannot redirect the money.
+
+**Default model: `gemini-3.1-flash-lite`.** Google lists it with a free tier and PDF input. It is one setting, so the benchmark can compare others.
+
 ## Known limits
+
+- A PDF can hide text that a person cannot see, and the page check would accept it. The payment still goes to the account on file.
+- Dates such as 03/04/2026 are read day first.
 
 - Duplicates are found by the same vendor tax ID plus either the same number, or the same order and total within 30 days. A duplicate sent under a different tax ID is caught only by the other rules.
 - An order billed in several partial invoices is not tracked across invoices yet.
