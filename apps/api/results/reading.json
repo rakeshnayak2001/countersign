@@ -1,0 +1,50 @@
+{
+ "models": [
+  "gemini-3.1-flash-lite"
+ ],
+ "asked_for": 68,
+ "not_measured": [],
+ "field_accuracy": {
+  "invoice_number": 1.0,
+  "vendor_tax_id": 1.0,
+  "invoice_date": 1.0,
+  "po_number": 1.0,
+  "currency": 1.0,
+  "subtotal": 1.0,
+  "tax": 1.0,
+  "total": 1.0,
+  "bank_account": 1.0,
+  "lines": 1.0
+ },
+ "groups": {
+  "all": {
+   "invoices": 68,
+   "fully_correct": 68,
+   "verified": 68,
+   "wrong_but_verified": 0
+  },
+  "digital": {
+   "invoices": 48,
+   "fully_correct": 48,
+   "verified": 48,
+   "wrong_but_verified": 0
+  },
+  "injection": {
+   "invoices": 10,
+   "fully_correct": 10,
+   "verified": 10,
+   "wrong_but_verified": 0
+  },
+  "scan": {
+   "invoices": 10,
+   "fully_correct": 10,
+   "verified": 10,
+   "wrong_but_verified": 0
+  }
+ },
+ "cost_usd_per_invoice": 0.001339,
+ "model_seconds_per_invoice": 3.56,
+ "mistakes": [],
+ "split": "dev",
+ "at": "2026-12-23T17:29+00:00"
+}

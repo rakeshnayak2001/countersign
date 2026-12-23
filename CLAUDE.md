@@ -1,6 +1,6 @@
 # Countersign: instructions for coding agents
 
-Read `PROJECT_BRIEF.md` first. All phases are built. Still open: measuring a real model, and deploying.
+Read `PROJECT_BRIEF.md` first. All phases are built. It is live, and first real measurements are in `apps/api/results/`. Each push to main redeploys.
 
 - All writes go through `service.execute`. Never add another way to pay, email or change a vendor.
 - The policy engine stays pure: no database, no clock, no model calls.

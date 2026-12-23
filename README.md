@@ -48,7 +48,17 @@ The Matcher and the policy gate are plain code. The other agents use a model, in
 
 This tests the rules, not a model. CI repeats it on every push and fails if one risky action gets through.
 
-**Accuracy with a real model: not measured yet**, so no number is shown.
+**With a real model.** `gemini-3.1-flash-lite`, 23 December 2026, on the 20 invoices kept aside and never used while building:
+
+| Setup | Risky invoices paid without a person | Routine invoices stopped needlessly | Cost per invoice |
+|---|---|---|---|
+| One agent, rules in its prompt | 2 of 15 | 0 of 5 | $0.0021 |
+| The team without a Reviewer | 0 of 14 | 0 of 4 | $0.0022 |
+| The full team | **0 of 14** | 0 of 5 | $0.0029 |
+
+The single agent paid a duplicate and an invoice whose total did not add up. Countersign stopped both kinds in code. Three of the 60 runs hit the free-tier limit and are not counted. The set is small, so these are early results, not proof. In this test the Reviewer changed no outcome: the policy gate did the work.
+
+**Reading.** All 68 practice invoices were read correctly in every field, including 10 poor scans and 10 with hidden instructions. They share one clean layout, so expect lower accuracy on real invoices.
 
 ## Run it
 

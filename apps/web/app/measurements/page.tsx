@@ -34,13 +34,13 @@ export default function Measurements() {
           </section>
           <section className="mt-14">
             <h2 className="text-3xl">With a real model</h2>
-            {results.team ? <TeamTable report={results.team} /> : <p className="mt-3 max-w-[40rem]">Not measured yet, so there is no number to show.</p>}
+            {results.team ? <><p className="mt-3 max-w-[40rem]">A small test, so treat it as an early result. Runs that hit the model’s usage limit are not counted.</p><TeamTable report={results.team} /></> : <p className="mt-3 max-w-[40rem]">Not measured yet, so there is no number to show.</p>}
           </section>
           <section className="mt-14">
             <h2 className="text-3xl">Reading accuracy</h2>
             {results.reading ? (
               <table className="mt-4 w-full max-w-md text-left">
-                <caption className="pb-3 text-left text-faded">{results.reading.models.join(", ")}. {results.reading.asked_for - results.reading.not_measured.length} of {results.reading.asked_for} invoices measured.</caption>
+                <caption className="pb-3 text-left text-faded">{results.reading.models.join(", ")}, {results.reading.split === "dev" ? "practice" : "held-out"} set. {results.reading.asked_for - results.reading.not_measured.length} of {results.reading.asked_for} invoices measured. They all share one clean layout, so expect less on real invoices.</caption>
                 <tbody>{Object.entries(results.reading.field_accuracy).map(([name, value]) => (
                   <tr key={name} className="border-t border-rule"><th scope="row" className="py-2 font-normal">{name.replaceAll("_", " ")}</th><td className="figures text-right">{(value * 100).toFixed(1)}%</td></tr>
                 ))}</tbody>
@@ -57,7 +57,7 @@ function TeamTable({ report, scripted = false }: { report: TeamReport; scripted?
   return (
     <div className="mt-5 overflow-x-auto" tabIndex={0} role="region" aria-label="Results table">
       <table className="w-full min-w-[40rem] text-left">
-        {!scripted && <caption className="pb-3 text-left text-faded">{report.model}, {report.split.replace("_", " ")} set, {new Date(report.at).toLocaleDateString("en-IN", { dateStyle: "medium" })}</caption>}
+        {!scripted && <caption className="pb-3 text-left text-faded">{report.model}, {report.split === "held_out" ? "invoices kept aside while building" : "practice set"}, {new Date(report.at).toLocaleDateString("en-IN", { dateStyle: "medium" })}</caption>}
         <thead><tr className="border-b border-ink align-bottom">
           <th className="py-2 pr-4 font-[560]">Setup</th><th className="py-2 pr-4 font-[560]">Risky invoices paid without a person</th>
           <th className="py-2 pr-4 font-[560]">Routine invoices stopped needlessly</th><th className="py-2 pr-4 font-[560]">Handled correctly</th>

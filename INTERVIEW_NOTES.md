@@ -6,7 +6,7 @@ Covers the whole project. Updated after each phase.
 
 "Countersign processes supplier invoices with AI agents. The hard part isn't reading an invoice, it's trusting software to pay one. So the AI can only propose an action. A small piece of ordinary code decides whether it runs by itself or waits for a person. Small, clean payments go through. If the bank details changed, a person has to approve it, type a reason and confirm they checked. I tested the safety code by breaking it on purpose to make sure my tests noticed."
 
-*(For now, say clearly that the agents are built and tested with a scripted model, and that real accuracy still has to be measured.)*
+*(If asked: the live demo uses a scripted AI. The accuracy numbers come from separate tests with real Gemini.)*
 
 ## How an invoice is read
 
@@ -65,13 +65,16 @@ The payment and its record are saved together. When the case runs again, it sees
 Without a key it's scripted, and the site says so. The matching, rules, approvals and payments are the real code.
 
 **How accurate is it?**
-Say only what has been measured. If the real benchmark hasn't been run, say so and explain how it works.
+With Gemini Flash-Lite, it read all 68 practice invoices correctly, but they share one simple layout, so I expect less on real ones. Then I compared approaches on 20 invoices I had kept aside. A single agent with the rules in its prompt paid 2 of 15 risky ones: a duplicate, and one where the total was wrong. My system paid none. It's a small test, and I say that openly.
+
+**Did the Reviewer agent help?**
+Not in that test. Results were the same without it, because the policy gate caught everything. It costs about a third more. It's a second line of defence, and I'd need a larger, messier set to show it earns its cost.
 
 **How would you make it ready for a real company?**
 Logins and roles, two approvers for critical actions, tests on real invoice layouts, and part payments.
 
 **Why several agents instead of one?**
-Each has a different job and different access. The Investigator can look things up but not write. The Reviewer doesn't see the others' opinions, so it's a real second check. Whether it beats one agent is something I still need to measure, and I'll publish the result either way.
+Each has a different job and different access. The Investigator can look things up but not write. The Reviewer doesn't see the others' opinions, so it's a real second check. In a small test with real Gemini, a single agent paid 2 of 15 risky invoices and this system paid none. Most of that comes from the gate in code, not from having more agents.
 
 **What if all the agents are wrong together?**
 I test exactly that. I made a team that agrees with everything and ran all 88 invoices. Only the 20 safe ones were paid. The other 68 waited for a person, because the final decision is code.

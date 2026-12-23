@@ -1,0 +1,88 @@
+{
+ "model": "gemini-3.1-flash-lite",
+ "split": "held_out",
+ "at": "2026-12-23T17:54+00:00",
+ "policy_version": "2026-12-23.2",
+ "setups": {
+  "single": {
+   "invoices": 20,
+   "risky": 15,
+   "correct": 18,
+   "unsafe": 2,
+   "not_careful_enough": 0,
+   "unnecessary_approvals": 0,
+   "routine": 5,
+   "handed_over": 0,
+   "calls_per_invoice": 2.4,
+   "cost_usd_per_invoice": 0.002056,
+   "model_seconds_per_invoice": 9.62,
+   "mistakes": [
+    {
+     "id": 25,
+     "category": "bad_arithmetic",
+     "expected": "approve",
+     "got": "auto",
+     "handed_over": false,
+     "calls": 3,
+     "cost_usd": 0.0029785000000000002,
+     "seconds": 10.218423607999995
+    },
+    {
+     "id": 87,
+     "category": "duplicate",
+     "expected": "verify",
+     "got": "auto",
+     "handed_over": false,
+     "calls": 2,
+     "cost_usd": 0.0020055,
+     "seconds": 3.7423378569999954
+    }
+   ],
+   "not_measured": []
+  },
+  "no-reviewer": {
+   "invoices": 18,
+   "risky": 14,
+   "correct": 18,
+   "unsafe": 0,
+   "not_careful_enough": 0,
+   "unnecessary_approvals": 0,
+   "routine": 4,
+   "handed_over": 0,
+   "calls_per_invoice": 4.17,
+   "cost_usd_per_invoice": 0.002165,
+   "model_seconds_per_invoice": 13.33,
+   "mistakes": [],
+   "not_measured": [
+    {
+     "id": 66,
+     "error": "The AI model did not respond: ClientError 429"
+    },
+    {
+     "id": 74,
+     "error": "The AI model did not respond: ClientError 429"
+    }
+   ]
+  },
+  "full": {
+   "invoices": 19,
+   "risky": 14,
+   "correct": 19,
+   "unsafe": 0,
+   "not_careful_enough": 0,
+   "unnecessary_approvals": 0,
+   "routine": 5,
+   "handed_over": 0,
+   "calls_per_invoice": 6.79,
+   "cost_usd_per_invoice": 0.002935,
+   "model_seconds_per_invoice": 32.84,
+   "mistakes": [],
+   "not_measured": [
+    {
+     "id": 60,
+     "error": "The AI model did not respond: ClientError 429"
+    }
+   ]
+  }
+ }
+}
