@@ -151,7 +151,7 @@ def reprice(invoice: InvoiceData, lines: list[InvoiceLine]) -> InvoiceData:
     )
 
 
-def make_world(seed: int = 7) -> World:
+def make_world(seed: int = 7, now: datetime = NOW) -> World:
     rng = random.Random(seed)
     world = World()
     for i, name in enumerate(VENDORS, start=1):
@@ -164,7 +164,7 @@ def make_world(seed: int = 7) -> World:
                 bank_account=account(rng),
                 email=f"accounts@{name.lower().replace(' ', '-')}.example",
                 bank_changed_at=None,
-                onboarded_at=NOW
+                onboarded_at=now
                 - timedelta(days=rng.randint(3, 20) if is_new else rng.randint(200, 1500)),
             )
         )
@@ -192,7 +192,7 @@ def make_world(seed: int = 7) -> World:
         world.receipts.append(
             Receipt(id=n, po_id=n, lines=[{"sku": x.sku, "quantity": x.quantity} for x in lines])
         )
-        day = (NOW - timedelta(days=rng.randint(2, 25))).date()
+        day = (now - timedelta(days=rng.randint(2, 25))).date()
         prefix = "".join(word[0] for word in vendor.name.split())
         return build_invoice(vendor, po.number, lines, f"{prefix}-{2600 + n}", day)
 

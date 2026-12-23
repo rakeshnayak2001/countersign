@@ -22,6 +22,14 @@ class Settings(BaseSettings):
     max_tokens: int = 150_000
     max_cost_usd: float = 0.05
     max_model_seconds: float = 180
+    daily_cost_usd: float = 1.0  # for everyone together
+
+    # The public demo
+    web_origins: list[str] = ["http://localhost:3000"]
+    demo_step_seconds: float = 0.7  # the scripted AI pauses so people can follow along
+    reset_after_hours: int = 24
+    runs_per_hour: int = 30  # per visitor
+    changes_per_hour: int = 120  # per visitor
 
 
 settings = Settings()

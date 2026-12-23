@@ -121,6 +121,8 @@ def extract(document: bytes, model: Model) -> Extraction:
 
 
 def load_document(case: Case) -> bytes:
+    if case.document is not None:
+        return case.document
     if case.document_path is None:
         raise DocumentRejected("This case has no document.")
     folder = settings.documents_dir.resolve()

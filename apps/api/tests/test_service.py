@@ -209,7 +209,7 @@ def test_audit_log_cannot_be_changed(session, world, sql):
         session.execute(text(sql))
 
 
-def test_ten_simultaneous_requests_pay_once(migrated):
+def test_ten_simultaneous_requests_pay_once(committed):
     """Uses real, separate connections, so the database locks are what is being tested."""
     from countersign.db import SessionLocal
 
@@ -223,15 +223,9 @@ def test_ten_simultaneous_requests_pay_once(migrated):
         with SessionLocal.begin() as session:
             return execute(session, action, NOW, approval_id)["payment_id"]
 
-    try:
-        with ThreadPoolExecutor(10) as pool:
-            results = list(pool.map(pay, range(10)))
-        with SessionLocal() as session:
-            assert len(set(results)) == 1
-            assert count(session, Payment) == 1
-            assert session.get(Approval, approval_id).status == "used"
-    finally:
-        with SessionLocal.begin() as session:
-            session.execute(text("alter table audit_events disable trigger user"))
-            session.execute(text("truncate cases, vendors, audit_events restart identity cascade"))
-            session.execute(text("alter table audit_events enable trigger user"))
+    with ThreadPoolExecutor(10) as pool:
+        results = list(pool.map(pay, range(10)))
+    with SessionLocal() as session:
+        assert len(set(results)) == 1
+        assert count(session, Payment) == 1
+        assert session.get(Approval, approval_id).status == "used"

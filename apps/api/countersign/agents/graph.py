@@ -1,21 +1,26 @@
 """The team, as an explicit LangGraph state graph.
 
-    read > match > plan > investigate (repeats) > propose > review > execute
-                     ^________________________________________|  sent back, once
+    read > match > plan > investigate (repeats) > propose > review > execute > wait
+                     ^________________________________________|          ^________|
+                              sent back, once                          approved
+
+`wait` pauses the graph until a person decides. That can take days: the state is saved after
+every step, so the server may restart in between.
 
 Any step can end in `hand_over`, which gives the case to a person with a reason. The state is
-plain JSON, so it can be saved and resumed.
+plain JSON.
 """
 
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, TypedDict, cast
+from typing import Any, TypedDict
 
-from langgraph.errors import GraphRecursionError
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
+from langgraph.types import interrupt
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -24,13 +29,13 @@ from countersign.agents.extractor import DocumentRejected, extract_case, load_do
 from countersign.agents.investigator import Finding, investigate
 from countersign.agents.matcher import MatchReport, match_case
 from countersign.agents.planner import Step, find_issues, make_plan
-from countersign.agents.reviewer import review
+from countersign.agents.reviewer import Verdict, review
 from countersign.llm import Model, ModelUnavailable
 from countersign.models import Case, PurchaseOrder, Receipt, Vendor
 from countersign.schemas import Action, ActionAdapter, EmailVendor, InvoiceData
 from countersign.service import (
     ActionBlocked,
-    ApprovalRequired,
+    AlreadyPaid,
     audit,
     execute,
     record_review,
@@ -38,7 +43,6 @@ from countersign.service import (
 )
 
 MAX_REPLANS = 2
-MAX_GRAPH_STEPS = 50
 
 
 @dataclass(frozen=True)
@@ -48,6 +52,7 @@ class Team:
     sessions: sessionmaker[Session]
     model: Model
     clock: Callable[[], datetime]
+    has_reviewer: bool = True  # switched off only to measure what the Reviewer adds
 
 
 class CaseState(TypedDict, total=False):
@@ -64,7 +69,10 @@ class CaseState(TypedDict, total=False):
     action: dict[str, Any]
     recommendation: str
     verdict: dict[str, Any]
-    outcome: str  # paid, waiting or handed_over
+    approval_id: int | None
+    answer: dict[str, Any]  # what the person decided
+    questions: int
+    outcome: str  # paid, emailed, waiting, rejected or handed_over
     reason: str
 
 
@@ -187,8 +195,11 @@ def second_opinion(state: CaseState, team: Team, model: Meter) -> Update:
     with team.sessions() as session:
         case = session.get_one(Case, state["case_id"])
         document, invoice = load_document(case), _invoice(session, case.id)
-        records = _our_records(session, invoice)
-    verdict = review(model, document, records, action, invoice)
+        records = our_records(session, invoice)
+    if team.has_reviewer:
+        verdict = review(model, document, records, action, invoice)
+    else:
+        verdict = Verdict(agrees=True, reason="The Reviewer was switched off.")
     with team.sessions.begin() as session:
         record_review(session, action, verdict.agrees, verdict.reason, team.clock())
     return {"verdict": verdict.model_dump()}
@@ -206,21 +217,77 @@ def carry_out(state: CaseState, team: Team, model: Meter) -> Update:
     """Executor: tries the action. The policy gate decides whether it runs or waits."""
     action, now = ActionAdapter.validate_python(state["action"]), team.clock()
     with team.sessions.begin() as session:
-        session.get_one(Case, action.case_id).summary = {
-            key: state.get(key) for key in ("recommendation", "findings", "verdict", "usage")
-        }
+        save_summary(session, state)
         try:
-            execute(session, action, now)
-        except ApprovalRequired as stopped:
+            execute(session, action, now, state.get("approval_id"))
+        except AlreadyPaid as paid:
+            return {"outcome": "handed_over", "reason": str(paid)}
+        except ActionBlocked as stopped:  # no approval yet, or it no longer fits the facts
             request_approval(session, action, now)
-            return {"outcome": "waiting", "reason": str(stopped)}
-        except ActionBlocked as blocked:
-            return {"outcome": "handed_over", "reason": str(blocked)}
-    return {"outcome": "paid", "reason": "Small payment, clean match, and the Reviewer agrees."}
+            return {"outcome": "waiting", "reason": str(stopped), "approval_id": None}
+    if isinstance(action, EmailVendor):
+        return {"outcome": "emailed", "reason": "The question was sent to the vendor."}
+    return {"outcome": "paid", "reason": "The payment was scheduled in the mock ledger."}
+
+
+def wait(state: CaseState, team: Team, model: Meter) -> Update:
+    """Stops here until a person answers. Runs again from the top on resume, so it only waits."""
+    answer = interrupt({"case_id": state["case_id"], "reason": state["reason"]})
+    match answer["decision"]:
+        case "approved":
+            return {
+                "answer": answer,
+                "approval_id": answer["approval_id"],
+                "action": answer["action"],
+            }
+        case "rejected":
+            return {"answer": answer, "outcome": "rejected", "reason": answer["reason"]}
+        case _:
+            return {"answer": answer}
+
+
+def answer_question(state: CaseState, team: Team, model: Meter) -> Update:
+    """The person asked something. The Investigator answers, and the approval stays open."""
+    report = MatchReport.model_validate(state["report"])
+    assert report.vendor_id is not None
+    question = Step(kind="vendor", question=state["answer"]["question"])
+    issues = [line for lines in find_issues(report, []).values() for line in lines]
+    # A question gets its own small allowance, so a case that hit its limit can still answer.
+    own = Meter(team.model, NOTHING_YET)
+    try:
+        finding = investigate(
+            team.sessions, own, state["case_id"], report.vendor_id, question, issues
+        )
+    except ModelUnavailable as error:
+        finding = Finding(
+            kind="question",
+            question=question.question,
+            conclusion="unclear",
+            evidence=[],
+            summary=f"The AI model did not respond: {error}",
+            tools_used=[],
+        )
+    finding = finding.model_copy(update={"kind": f"question {state['questions'] + 1}"})
+    model.include(own.usage)
+    update: Update = {
+        "findings": [*state["findings"], finding.model_dump()],
+        "questions": state["questions"] + 1,
+    }
+    with team.sessions.begin() as session:
+        save_summary(session, {**state, **update})  # type: ignore[typeddict-item]
+        audit(
+            session,
+            team.clock(),
+            "investigator",
+            "answered",
+            state["case_id"],
+            **finding.model_dump(),
+        )
+    return update
 
 
 def hand_over(state: CaseState, team: Team, model: Meter) -> Update:
-    _give_to_person(team, state["case_id"], state["reason"], state)
+    give_to_person(team, state["case_id"], state["reason"], state)
     return {}
 
 
@@ -231,7 +298,7 @@ def _invoice(session: Session, case_id: int) -> InvoiceData:
     return InvoiceData.model_validate(session.get_one(Case, case_id).invoice)
 
 
-def _our_records(session: Session, invoice: InvoiceData) -> dict[str, Any]:
+def our_records(session: Session, invoice: InvoiceData) -> dict[str, Any]:
     vendor = session.scalar(select(Vendor).where(Vendor.tax_id == invoice.vendor_tax_id))
     po = session.scalar(select(PurchaseOrder).where(PurchaseOrder.number == invoice.po_number))
     received = session.scalars(select(Receipt).where(Receipt.po_id == po.id)).all() if po else []
@@ -267,7 +334,13 @@ def _query_to_vendor(report: MatchReport, invoice: InvoiceData) -> EmailVendor:
     )
 
 
-def _give_to_person(team: Team, case_id: int, reason: str, state: CaseState) -> None:
+def save_summary(session: Session, state: CaseState) -> None:
+    session.get_one(Case, state["case_id"]).summary = {
+        key: state.get(key) for key in ("recommendation", "findings", "verdict", "usage")
+    }
+
+
+def give_to_person(team: Team, case_id: int, reason: str, state: CaseState) -> None:
     with team.sessions.begin() as session:
         case = session.get_one(Case, case_id)
         case.status = "needs_you"
@@ -312,7 +385,17 @@ def after_review(state: CaseState) -> str:
     return "send_back"
 
 
-def build_graph() -> CompiledStateGraph[CaseState, Team, CaseState, CaseState]:
+def after_execute(state: CaseState) -> str:
+    return {"handed_over": "hand_over", "waiting": "wait"}.get(state["outcome"], END)
+
+
+def after_wait(state: CaseState) -> str:
+    return {"approved": "execute", "rejected": END}.get(state["answer"]["decision"], "answer")
+
+
+def build_graph(
+    saver: BaseCheckpointSaver[Any],
+) -> CompiledStateGraph[CaseState, Team, CaseState, CaseState]:
     graph = StateGraph(CaseState, context_schema=Team)
     nodes: dict[str, Node] = {
         "read": read,
@@ -324,6 +407,8 @@ def build_graph() -> CompiledStateGraph[CaseState, Team, CaseState, CaseState]:
         "review": second_opinion,
         "send_back": send_back,
         "execute": carry_out,
+        "wait": wait,
+        "answer": answer_question,
         "hand_over": hand_over,
     }
     for name, node in nodes.items():
@@ -339,43 +424,8 @@ def build_graph() -> CompiledStateGraph[CaseState, Team, CaseState, CaseState]:
     graph.add_edge("propose", "review")
     graph.add_conditional_edges("review", after_review, ["execute", "send_back", "hand_over"])
     graph.add_edge("send_back", "plan")
-    graph.add_conditional_edges("execute", _or_hand_over(END), [END, "hand_over"])
+    graph.add_conditional_edges("execute", after_execute, ["wait", "hand_over", END])
+    graph.add_conditional_edges("wait", after_wait, ["execute", "answer", END])
+    graph.add_edge("answer", "wait")
     graph.add_edge("hand_over", END)
-    return graph.compile()
-
-
-GRAPH = build_graph()
-
-
-class NotReady(Exception):
-    pass
-
-
-def run_case(team: Team, case_id: int) -> CaseState:
-    """Works one case until it is paid, waiting for approval or handed to a person."""
-    with team.sessions.begin() as session:  # claim it, so two workers cannot take the same case
-        case = session.get(Case, case_id, with_for_update=True, populate_existing=True)
-        if case is None or case.status not in ("new", "needs_you"):
-            raise NotReady(f"Case {case_id} is {case.status if case else 'missing'}.")
-        case.status = "working"
-    start: CaseState = {
-        "case_id": case_id,
-        "usage": NOTHING_YET,
-        "reading_problems": [],
-        "reread_done": False,
-        "steps": [],
-        "findings": [],
-        "replans": 0,
-        "feedback": None,
-        "sent_back": False,
-    }
-    try:
-        result = GRAPH.invoke(start, context=team, config={"recursion_limit": MAX_GRAPH_STEPS})
-    except GraphRecursionError:
-        reason = "The agents took too many steps."
-        _give_to_person(team, case_id, reason, start)
-        return {**start, "outcome": "handed_over", "reason": reason}
-    except Exception:
-        _give_to_person(team, case_id, "Something went wrong inside Countersign.", start)
-        raise
-    return cast(CaseState, result)
+    return graph.compile(checkpointer=saver)

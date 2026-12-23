@@ -38,3 +38,17 @@ def session(migrated: None) -> Iterator[Session]:
         ) as session:
             yield session
         outer.rollback()
+
+
+@pytest.fixture
+def committed(migrated: None) -> Iterator[None]:
+    """For tests that need real commits. Everything is emptied afterwards."""
+    from countersign.db import engine
+
+    yield
+    with engine.begin() as connection:
+        connection.execute(text("alter table audit_events disable trigger user"))
+        connection.execute(
+            text("truncate cases, vendors, audit_events, spend restart identity cascade")
+        )
+        connection.execute(text("alter table audit_events enable trigger user"))

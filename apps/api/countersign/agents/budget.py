@@ -56,6 +56,12 @@ class Meter:
         self._add(reply.input_tokens, reply.output_tokens, reply.seconds)
         return reply
 
+    def include(self, other: Usage) -> None:
+        self.usage["calls"] += other["calls"]
+        self.usage["tokens"] += other["tokens"]
+        self.usage["cost_usd"] += other["cost_usd"]
+        self.usage["seconds"] += other["seconds"]
+
     def _add(self, input_tokens: int, output_tokens: int, seconds: float) -> None:
         self.usage["tokens"] += input_tokens + output_tokens
         self.usage["cost_usd"] += (

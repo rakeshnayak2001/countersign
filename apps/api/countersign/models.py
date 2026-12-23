@@ -58,6 +58,9 @@ class Case(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     status: Mapped[str] = mapped_column(default="new")
     document_path: Mapped[str | None]
+    document: Mapped[bytes | None] = mapped_column(deferred=True)  # used before document_path
+    demo: Mapped[dict[str, Any] | None]  # the known answer, for the scripted demo model only
+    thread_id: Mapped[str | None]  # the saved graph run that belongs to this case
     invoice: Mapped[dict[str, Any] | None]  # InvoiceData once extracted
     extraction: Mapped[dict[str, Any] | None]  # how it was read, and whether that was verified
     summary: Mapped[dict[str, Any] | None]  # what the agents found, for the person deciding
@@ -137,6 +140,14 @@ class OutboxEmail(Base):
     to: Mapped[str]
     subject: Mapped[str]
     body: Mapped[str]
+
+
+class Spend(Base):
+    """Model cost per day, so a public demo has a hard ceiling."""
+
+    __tablename__ = "spend"
+    day: Mapped[date] = mapped_column(primary_key=True)
+    cost_usd: Mapped[float] = mapped_column(default=0.0)
 
 
 class AuditEvent(Base):

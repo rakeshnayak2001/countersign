@@ -1,18 +1,20 @@
 """The whole team, with a scripted model in place of a real one."""
 
 import pytest
+from langgraph.checkpoint.memory import InMemorySaver
 from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session, sessionmaker
 
 from countersign.agents import investigator
 from countersign.agents.budget import NOTHING_YET, LimitReached, Meter
-from countersign.agents.graph import NotReady, Team, run_case
+from countersign.agents.graph import Team
 from countersign.agents.investigator import Turn
 from countersign.agents.planner import Plan, Step, make_plan
 from countersign.agents.reading import CopiedInvoice
 from countersign.agents.reviewer import Opinion
 from countersign.config import settings
+from countersign.desk import Desk, NotReady
 from countersign.llm import BadReply, FakeModel, ModelUnavailable
 from countersign.models import Approval, AuditEvent, Case, OutboxEmail, Payment
 from countersign.service import ActionBlocked, approve
@@ -94,7 +96,8 @@ def desk(session, tmp_path, monkeypatch):
         render(case, tmp_path)
         script = script or Script(case)
         team = Team(sessions=sessions, model=model or FakeModel(script), clock=lambda: NOW)
-        result = run_case(team, case.id)
+        run.desk = Desk(team, InMemorySaver())
+        result = run.desk.run(case.id)
         session.expire_all()
         return result
 

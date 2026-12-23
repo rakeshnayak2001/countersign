@@ -35,6 +35,10 @@ class ActionBlocked(Exception):
     """The action did not run. The message says why, in words a person can act on."""
 
 
+class AlreadyPaid(ActionBlocked):
+    pass
+
+
 class ApprovalRequired(ActionBlocked):
     def __init__(self, decision: Decision) -> None:
         super().__init__("; ".join(decision.reasons))
@@ -239,7 +243,7 @@ def _execute(
     done = session.scalar(select(Execution).where(Execution.idempotency_key == key))
     if done:
         if done.action_hash != digest:
-            raise ActionBlocked("A different payment was already made for this case.")
+            raise AlreadyPaid("A different payment was already made for this case.")
         return done.result
 
     # Decide again now, from current records. Things may have changed since the approval.
@@ -322,6 +326,7 @@ def _perform(session: Session, action: Action, case: Case, now: datetime) -> dic
                 body=action.body,
             )
             session.add(email)
+            case.status = "with_vendor"
             session.flush()
             return {"email_id": email.id}
         case AddNote():
