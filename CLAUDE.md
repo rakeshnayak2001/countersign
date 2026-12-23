@@ -1,0 +1,12 @@
+# Countersign: instructions for coding agents
+
+Read `PROJECT_BRIEF.md` first. Phases 1 and 2 are done; phase 3 (Extractor and Matcher) is next.
+
+- All writes go through `service.execute`. Never add another way to pay, email or change a vendor.
+- The policy engine stays pure: no database, no clock, no model calls.
+- Facts for the gate come from our records, never from a model's claim.
+- Every policy rule needs a test. `test_every_rule_has_a_test` enforces this. Change `version` in `policy.yaml` when a rule changes.
+- Money is an integer number of paise. Pass `now` in; do not read the clock inside logic.
+- Never tune on `held_out` cases. Never write a benchmark number that was not measured.
+- Before committing, in `apps/api`: `uv run ruff check . && uv run mypy && uv run pytest`.
+- Update `INTERVIEW_NOTES.md` after each phase. No co-author trailer on commits.

@@ -1,0 +1,34 @@
+[project]
+name = "countersign"
+version = "0.1.0"
+description = "AI agents that process invoices and stop for a human signature before anything risky"
+requires-python = ">=3.12"
+dependencies = [
+  "alembic", "fastapi", "psycopg[binary]", "pydantic", "pydantic-settings",
+  "pyyaml", "sqlalchemy", "uvicorn",
+]
+
+[dependency-groups]
+dev = [
+  "httpx2", "mypy", "opencv-python-headless", "pymupdf", "pytest", "reportlab", "ruff", "types-PyYAML",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DTZ", "SIM"]
+
+[tool.mypy]
+strict = true
+untyped_calls_exclude = ["pymupdf"]
+packages = ["countersign"]
+[[tool.mypy.overrides]]
+module = ["reportlab.*", "cv2.*", "pymupdf.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

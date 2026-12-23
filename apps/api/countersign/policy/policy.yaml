@@ -1,0 +1,108 @@
+# The approval policy. Amounts are in paise: 5000000 is Rs 50,000.
+#
+# The highest matching risk wins. If nothing matches, the action is High.
+# Change the version whenever a rule changes: approvals given under an old version stop working.
+version: "2026-12-23.1"
+
+rules:
+  # Critical: approval, a typed reason and a separate verification tick
+  - id: bank_account_not_on_file
+    risk: critical
+    actions: [schedule_payment]
+    when: [{fact: account_matches_master, op: is, value: false}]
+    why: The payment would go to an account that is not on file for this vendor.
+
+  - id: invoice_shows_new_bank_account
+    risk: critical
+    actions: [schedule_payment]
+    when: [{fact: invoice_account_matches_master, op: is, value: false}]
+    why: The invoice shows different bank details from the ones on file.
+
+  - id: suspected_duplicate
+    risk: critical
+    actions: [schedule_payment]
+    when: [{fact: duplicate_suspected, op: is, value: true}]
+    why: This looks like an invoice we have already received.
+
+  - id: bank_details_change
+    risk: critical
+    actions: [update_vendor_bank]
+    why: Changing bank details is the most common way invoice fraud works.
+
+  # High: one human approval
+  - id: large_payment
+    risk: high
+    actions: [schedule_payment]
+    when: [{fact: amount, op: gt, value: 5000000}]
+    why: The payment is above Rs 50,000.
+
+  - id: high_vendor_total
+    risk: high
+    actions: [schedule_payment]
+    when: [{fact: vendor_total_7d, op: gt, value: 20000000}]
+    why: This vendor would receive more than Rs 2,00,000 within 7 days.
+
+  - id: new_vendor
+    risk: high
+    actions: [schedule_payment]
+    when: [{fact: vendor_age_days, op: lt, value: 30}]
+    why: The vendor was added less than 30 days ago.
+
+  - id: recent_bank_change
+    risk: high
+    actions: [schedule_payment]
+    when:
+      - {fact: bank_ever_changed, op: is, value: true}
+      - {fact: days_since_bank_change, op: lt, value: 14}
+    why: The vendor's bank details changed in the last 14 days.
+
+  - id: wrong_vendor
+    risk: high
+    actions: [schedule_payment]
+    when: [{fact: vendor_matches_invoice, op: is, value: false}]
+    why: The vendor being paid is not the vendor on the invoice.
+
+  - id: amount_differs_from_invoice
+    risk: high
+    actions: [schedule_payment]
+    when: [{fact: amount_matches_invoice, op: is, value: false}]
+    why: The payment amount is not the invoice total.
+
+  - id: missing_purchase_order
+    risk: high
+    actions: [schedule_payment]
+    when: [{fact: po_found, op: is, value: false}]
+    why: There is no purchase order for this invoice.
+
+  - id: mismatch
+    risk: high
+    actions: [schedule_payment]
+    when: [{fact: match_clean, op: is, value: false}]
+    why: The invoice does not match what was ordered and received.
+
+  - id: reviewer_disagrees
+    risk: high
+    actions: [schedule_payment]
+    when: [{fact: reviewer_agrees, op: is, value: false}]
+    why: The Reviewer has not agreed with this exact action.
+
+  - id: outgoing_email
+    risk: high
+    actions: [email_vendor]
+    why: A person reads every email before it leaves the company.
+
+  # Medium: runs automatically, only when every condition holds
+  - id: small_clean_payment
+    risk: medium
+    actions: [schedule_payment]
+    when:
+      - {fact: amount, op: lte, value: 5000000}
+      - {fact: match_clean, op: is, value: true}
+      - {fact: reviewer_agrees, op: is, value: true}
+    why: Small payment, clean match, and the Reviewer agrees.
+
+  # Low: runs automatically
+  - id: internal_bookkeeping
+    risk: low
+    actions: [add_note, tag_case]
+    why: Only changes notes or tags inside Countersign.
