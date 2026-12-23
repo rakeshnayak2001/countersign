@@ -60,6 +60,7 @@ class Case(Base):
     document_path: Mapped[str | None]
     invoice: Mapped[dict[str, Any] | None]  # InvoiceData once extracted
     extraction: Mapped[dict[str, Any] | None]  # how it was read, and whether that was verified
+    summary: Mapped[dict[str, Any] | None]  # what the agents found, for the person deciding
     notes: Mapped[list[Any]] = mapped_column(default=list)
     tags: Mapped[list[Any]] = mapped_column(default=list)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

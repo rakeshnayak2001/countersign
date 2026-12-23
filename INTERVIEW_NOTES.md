@@ -1,18 +1,31 @@
 # Interview notes
 
-Covers phases 1 to 3. Updated after each phase.
+Covers phases 1 to 4. Updated after each phase.
 
 ## 60-second pitch
 
 "Countersign processes supplier invoices with AI agents. The hard part isn't reading an invoice, it's trusting software to pay one. So the AI can only propose an action. A small piece of ordinary code decides whether it runs by itself or waits for a person. Small, clean payments go through. If the bank details changed, a person has to approve it, type a reason and confirm they checked. I tested the safety code by breaking it on purpose to make sure my tests noticed."
 
-*(For now, say clearly that reading, matching and approvals are done, and that the Planner, Investigator and Reviewer agents come next.)*
+*(For now, say clearly that the agents are built and tested with a scripted model, and that real accuracy still has to be measured.)*
 
 ## How an invoice is read
 
 1. `agents/extractor.py`: sends the PDF to Gemini, which copies each value exactly as printed.
 2. `agents/reading.py`: converts the text to numbers and dates, and checks the copying.
 3. `agents/matcher.py`: finds the vendor and order, compares them, and proposes a payment to the account on file.
+
+## How the agents work together
+
+`agents/graph.py` is the map. Each box is a small function.
+
+1. **Extractor and Matcher** read the invoice and compare it with our records.
+2. **Planner** (`planner.py`) looks at what's wrong and writes a list of questions. If nothing is wrong, it's skipped.
+3. **Investigator** (`investigator.py`) answers each question by looking things up, up to four turns each.
+4. **Propose** picks the action with plain rules: pay, or email the vendor.
+5. **Reviewer** (`reviewer.py`) checks that action against the document. It can send it back once.
+6. **Executor** tries the action. The policy gate runs it or makes it wait.
+
+`agents/budget.py` counts calls, tokens, cost and time, and hands the case to a person at a limit.
 
 ## How one payment moves through the code
 
@@ -25,6 +38,21 @@ Covers phases 1 to 3. Updated after each phase.
 7. The payment is written to the mock ledger, and the audit log records it.
 
 ## Likely questions
+
+**Why several agents instead of one?**
+Each has a different job and different access. The Investigator can look things up but not write. The Reviewer doesn't see the others' opinions, so it's a real second check. Whether it beats one agent is something I still need to measure, and I'll publish the result either way.
+
+**What if all the agents are wrong together?**
+I test exactly that. I made a team that agrees with everything and ran all 88 invoices. Only the 20 safe ones were paid. The other 68 waited for a person, because the final decision is code.
+
+**How do you stop agents looping forever or getting expensive?**
+Every model call goes through a meter. There are limits on calls, tokens, cost and time, at most two replans and one send-back.
+
+**How do you stop an agent making things up?**
+It must cite records it was shown. If the reference is invented, the answer becomes "unclear".
+
+**Why LangGraph?**
+The flow has loops and will have to pause for days waiting for a person. A graph makes the flow visible and lets me save its state.
 
 **What if the AI reads the invoice wrong?**
 For a digital PDF, I check that every value it returned is really printed on the page. For a scan, I read it twice and compare. If a check fails, a person has to approve it.
@@ -54,7 +82,7 @@ It counts as risky. Missing data can stop a payment but never allow one.
 Checking that we ordered it, we received it, and we're being charged the agreed price.
 
 **How do you know your tests work?**
-I broke the code in eleven ways, such as removing the locks and skipping the page check. Tests failed each time.
+I broke the code in seventeen ways, such as removing the locks and skipping the page check. Tests failed each time.
 
 **Is it real data?**
 No. I generate 88 fictional invoices with known right answers. 20 are kept aside and never used for tuning.

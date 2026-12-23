@@ -8,6 +8,7 @@ dependencies = [
   "fastapi",
   "google-genai>=3.12.0",
   "httpx2>=2.18.1",
+  "langgraph>=1.3.6",
   "psycopg[binary]",
   "pydantic",
   "pydantic-settings",

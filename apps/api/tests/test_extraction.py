@@ -209,7 +209,6 @@ def test_unknown_vendor_gets_no_proposal(cases):
     render(DIGITAL, settings.documents_dir)
     extract_case(cases, DIGITAL.id, reader(DIGITAL, vendor_tax_id="NOBODY"), NOW)
     assert match_case(cases, DIGITAL.id, NOW).proposal is None
-    assert cases.get(Case, DIGITAL.id).status == "needs_you"
 
 
 def test_document_path_cannot_leave_its_folder(cases):
@@ -221,8 +220,8 @@ def test_document_path_cannot_leave_its_folder(cases):
 def test_benchmark_counts_mistakes_honestly():
     by_total = {draw(c): c for c in (DIGITAL, FRAUD)}
 
-    def answer(document):
-        case = by_total[document]
+    def answer(request):
+        case = by_total[request.document]
         return printed(case.invoice, **({"tax": "1.00"} if case is FRAUD else {}))
 
     report = run(FakeModel(answer), [DIGITAL, FRAUD])

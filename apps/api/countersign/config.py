@@ -17,5 +17,11 @@ class Settings(BaseSettings):
     price_input: float = 0.25
     price_output: float = 1.50
 
+    # Limits for one case. Reaching any of them hands the case to a person.
+    max_calls: int = 14
+    max_tokens: int = 150_000
+    max_cost_usd: float = 0.05
+    max_model_seconds: float = 180
+
 
 settings = Settings()

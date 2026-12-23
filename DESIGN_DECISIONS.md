@@ -30,6 +30,20 @@
 
 **Default model: `gemini-3.1-flash-lite`.** Google lists it with a free tier and PDF input. It is one setting, so the benchmark can compare others.
 
+**Code finds the issues; the Planner orders them.** The Planner can add steps and choose questions, but any issue it leaves out is added back. So a tricked or lazy Planner cannot skip a check. It also runs after matching rather than first, because there is nothing to plan until something is wrong. A clean PDF costs two model calls.
+
+**The Investigator must show evidence.** It has to cite records it was actually shown. A firm answer with missing or invented references is downgraded to "unclear". Its tools run in a read-only transaction, and the vendor is fixed by code.
+
+**The Reviewer has to prove it looked.** It copies the invoice number, total and bank account from the document itself, and code compares them. It is not told what the other agents found, so it cannot just agree. *Cost:* a second model call that reads the document, for every case.
+
+**Agents choose advice, not permission.** Findings change what is recommended and which action is proposed. They are not facts for the gate. In the tests, a team that agrees with everything still cannot pay any of the 68 risky invoices without a person.
+
+**One reread, not many.** Reading until two answers agree would make the check meaningless.
+
+**Tools are chosen through structured output, not a provider's tool-calling API.** Any model that can return JSON works, and the loop and its limits stay in our code. *Cost:* one tool per turn.
+
+**Limits are checked before each call.** A case can go over by at most one call, and then goes to a person.
+
 ## Known limits
 
 - A PDF can hide text that a person cannot see, and the page check would accept it. The payment still goes to the account on file.

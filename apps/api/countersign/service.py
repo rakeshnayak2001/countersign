@@ -76,6 +76,12 @@ def request_approval(session: Session, action: Action, now: datetime) -> Approva
     decision = decide(session, action, now)
     if not decision.needs_approval:
         raise ValueError("this action does not need approval")
+    for old in session.scalars(
+        select(Approval).where(
+            Approval.case_id == action.case_id, Approval.status.in_(["pending", "approved"])
+        )
+    ):
+        old.status = "superseded"  # one open question per case, so nobody signs a stale one
     approval = _new_approval(session, action, decision, now)
     _case(session, action.case_id).status = "needs_you"
     audit(

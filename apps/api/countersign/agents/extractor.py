@@ -27,6 +27,7 @@ from countersign.service import audit
 
 MAX_BYTES, MAX_PAGES = 5_000_000, 5
 
+REQUEST = "Copy the fields from this document."
 INSTRUCTIONS = """\
 You copy fields from supplier invoices for an accounts team.
 
@@ -85,9 +86,11 @@ def page_text(document: bytes) -> str:
 
 def read_once(document: bytes, model: Model) -> Reply[CopiedInvoice]:
     try:
-        return model.read(document, INSTRUCTIONS, CopiedInvoice)
+        return model.ask(INSTRUCTIONS, CopiedInvoice, text=REQUEST, document=document)
     except BadReply:
-        return model.read(document, INSTRUCTIONS, CopiedInvoice)  # one more try, then give up
+        return model.ask(
+            INSTRUCTIONS, CopiedInvoice, text=REQUEST, document=document
+        )  # one more try, then give up
 
 
 def extract(document: bytes, model: Model) -> Extraction:
@@ -117,19 +120,21 @@ def extract(document: bytes, model: Model) -> Extraction:
     return Extraction(copied, invoice, not problems, method, problems, replies)
 
 
-def extract_case(session: Session, case_id: int, model: Model, now: datetime) -> Extraction:
-    case = session.get_one(Case, case_id)
+def load_document(case: Case) -> bytes:
     if case.document_path is None:
         raise DocumentRejected("This case has no document.")
     folder = settings.documents_dir.resolve()
     path = (folder / case.document_path).resolve()
     if not path.is_relative_to(folder):
         raise DocumentRejected("The document is outside the documents folder.")
+    return path.read_bytes()
 
-    result = extract(path.read_bytes(), model)
+
+def extract_case(session: Session, case_id: int, model: Model, now: datetime) -> Extraction:
+    case = session.get_one(Case, case_id)
+    result = extract(load_document(case), model)
     case.invoice = result.invoice.model_dump(mode="json") if result.invoice else None
     case.extraction = result.record()
-    case.status = "extracted" if result.invoice else "needs_you"
     audit(session, now, "extractor", "extracted", case.id, **result.record())
     session.flush()
     return result
