@@ -1,6 +1,6 @@
 # Interview notes
 
-Covers phases 1 to 4. Updated after each phase.
+Covers the whole project. Updated after each phase.
 
 ## 60-second pitch
 
@@ -27,6 +27,19 @@ Covers phases 1 to 4. Updated after each phase.
 
 `agents/budget.py` counts calls, tokens, cost and time, and hands the case to a person at a limit.
 
+## How waiting for a person works
+
+`desk.py` is in charge. LangGraph saves the state in Postgres after every step.
+
+1. The gate says a person is needed. The approval is saved and the graph pauses.
+2. You approve, edit, reject or ask a question.
+3. Your decision is saved **first**. Then the graph continues.
+4. If the server died in between, `recover` runs at startup and finishes the job.
+
+## The web app
+
+`apps/web` is Next.js. The desk lists invoices, the case page has the approval card, and the replay steps through the audit log. It only talks to the API in `main.py`, which has no way to pay without the gate.
+
 ## How one payment moves through the code
 
 1. `schemas.py`: the request is a `SchedulePayment` with a case, vendor, amount and account.
@@ -38,6 +51,21 @@ Covers phases 1 to 4. Updated after each phase.
 7. The payment is written to the mock ledger, and the audit log records it.
 
 ## Likely questions
+
+**What happens if the server dies while waiting for approval?**
+Nothing is lost. The state is in Postgres. I have a test that kills the process, starts a new one two days later, approves, and checks that exactly one payment was made.
+
+**What if it dies right after paying?**
+The payment and its record are saved together. When the case runs again, it sees the payment and stops.
+
+**Is the demo using real AI?**
+Without a key it's scripted, and the site says so. The matching, rules, approvals and payments are the real code.
+
+**How accurate is it?**
+Say only what has been measured. If the real benchmark hasn't been run, say so and explain how it works.
+
+**How would you make it ready for a real company?**
+Logins and roles, two approvers for critical actions, tests on real invoice layouts, and part payments.
 
 **Why several agents instead of one?**
 Each has a different job and different access. The Investigator can look things up but not write. The Reviewer doesn't see the others' opinions, so it's a real second check. Whether it beats one agent is something I still need to measure, and I'll publish the result either way.

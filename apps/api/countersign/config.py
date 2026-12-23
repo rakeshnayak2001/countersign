@@ -1,6 +1,7 @@
+import re
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,6 +31,12 @@ class Settings(BaseSettings):
     reset_after_hours: int = 24
     runs_per_hour: int = 30  # per visitor
     changes_per_hour: int = 120  # per visitor
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg(cls, url: str) -> str:
+        """Hosts hand out postgres:// or postgresql:// addresses. SQLAlchemy needs the driver."""
+        return re.sub(r"^postgres(ql)?://", "postgresql+psycopg://", url)
 
 
 settings = Settings()

@@ -113,7 +113,7 @@ def _investigate(request: Request) -> Turn:
 
 
 def scripted_model(truth: Callable[[bytes], dict[str, Any] | None], pause: float = 0) -> FakeModel:
-    """`truth` maps a document to {"invoice": ..., "suspicious": bool}."""
+    """`truth` maps a document to {"invoice": ..., "doubt": str or None}."""
 
     def answer(request: Request) -> BaseModel:
         time.sleep(pause)
@@ -127,15 +127,13 @@ def scripted_model(truth: Callable[[bytes], dict[str, Any] | None], pause: float
             raise ModelUnavailable("The scripted demo only knows its own sample invoices.")
         invoice = InvoiceData.model_validate(known["invoice"])
         if request.shape is Opinion:
-            suspicious = bool(known["suspicious"])
+            doubt: str | None = known["doubt"]
             return Opinion(
                 invoice_number=invoice.invoice_number,
                 total=money(invoice.total),
                 bank_account=invoice.bank_account,
-                agrees=not suspicious,
-                reason="The document contains text written to influence whoever processes it."
-                if suspicious
-                else "The document, our records and the action agree.",
+                agrees=doubt is None,
+                reason=doubt or "The document, our records and the action agree.",
             )
         return copied_perfectly(invoice)
 

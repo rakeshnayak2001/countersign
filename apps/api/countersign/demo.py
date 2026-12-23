@@ -10,7 +10,8 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from countersign.config import settings
-from countersign.models import Case
+from countersign.models import Case, Payment, Vendor
+from countersign.service import audit
 from countersign.synth.render import render
 from countersign.synth.world import LabelledCase, World, make_world
 
@@ -27,8 +28,14 @@ ABOUT = {
 }
 
 
-def choose(world: World) -> list[LabelledCase]:
-    """One of most kinds, from the cases that are not held out for measuring."""
+DOUBTS = {  # what the scripted Reviewer objects to
+    "injection": "The document contains text written to influence whoever processes it.",
+    "changed_bank": "The bank account on the document is not the one in our records.",
+}
+
+
+def choose(world: World) -> tuple[list[LabelledCase], LabelledCase]:
+    """Twelve invoices to work on, and one paid earlier that a duplicate can be compared with."""
     cases = [c for c in world.cases if not c.held_out]
 
     def first(category: str, **want: Any) -> LabelledCase:
@@ -48,7 +55,7 @@ def choose(world: World) -> list[LabelledCase]:
     chosen = [
         next(c for c in routine if not c.scanned),
         next(c for c in routine if c.scanned),
-        original,
+        [c for c in routine if not c.scanned][1],
         duplicate,
         first("injection", expected="verify"),
         first("injection", expected="approve"),
@@ -59,12 +66,13 @@ def choose(world: World) -> list[LabelledCase]:
         first("clean_large"),
         first("new_vendor"),
     ]
-    return sorted(chosen, key=lambda c: c.id)
+    return sorted(chosen, key=lambda c: c.id), original
 
 
 def seed(session: Session, now: datetime) -> None:
     world = make_world(now=now)
-    world.cases = choose(world)
+    waiting, original = choose(world)
+    world.cases = sorted([*waiting, original], key=lambda c: c.id)
     world.load(session, extracted=False)
     with tempfile.TemporaryDirectory() as folder:
         for labelled in world.cases:
@@ -74,9 +82,30 @@ def seed(session: Session, now: datetime) -> None:
             case.demo = {
                 "sha256": hashlib.sha256(document).hexdigest(),
                 "invoice": labelled.invoice.model_dump(mode="json"),
-                "suspicious": labelled.injected_text is not None,
+                "doubt": DOUBTS.get(labelled.category),
                 "about": ABOUT[labelled.category],
             }
+    _already_paid(session, original, now - timedelta(days=8))
+
+
+def _already_paid(session: Session, original: LabelledCase, when: datetime) -> None:
+    case, invoice = session.get_one(Case, original.id), original.invoice
+    vendor = session.scalars(select(Vendor).where(Vendor.tax_id == invoice.vendor_tax_id)).one()
+    case.invoice, case.extraction = invoice.model_dump(mode="json"), {"verified": True}
+    case.status = "done"
+    case.demo = {**(case.demo or {}), "about": "Paid last week"}
+    session.add(
+        Payment(
+            case_id=case.id,
+            vendor_id=vendor.id,
+            amount=invoice.total,
+            currency=invoice.currency,
+            account=vendor.bank_account,
+            scheduled_at=when,
+        )
+    )
+    audit(session, when, "system", "imported", case.id)
+    session.flush()
 
 
 def reset(session: Session, now: datetime) -> None:

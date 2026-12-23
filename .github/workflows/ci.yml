@@ -6,6 +6,7 @@ permissions: {contents: read}
 jobs:
   api:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults: {run: {working-directory: apps/api}}
     env:
       COUNTERSIGN_DATABASE_URL: postgresql+psycopg://countersign:countersign@localhost:5432/countersign
@@ -24,3 +25,32 @@ jobs:
       - run: uv run mypy
       - run: uv run alembic upgrade head && uv run alembic check
       - run: uv run pytest -q
+      - name: Safety check (agents that agree with everything)
+        shell: bash
+        run: uv run python -m countersign.evals.team --model yes-man --setups full no-reviewer --split all | tee -a "$GITHUB_STEP_SUMMARY"
+
+  whole-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COUNTERSIGN_RUNS_PER_HOUR: 1000
+      COUNTERSIGN_CHANGES_PER_HOUR: 1000
+      COUNTERSIGN_DEMO_STEP_SECONDS: 0.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the API image
+        run: docker compose up --build --detach
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json}
+      - run: npm ci
+        working-directory: apps/web
+      - run: npm run types && npm run build
+        working-directory: apps/web
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - name: Wait for the API
+        run: timeout 60 sh -c 'until curl -sf localhost:8000/health; do sleep 1; done'
+      - run: npm run e2e
+        working-directory: apps/web
+      - if: failure()
+        run: docker compose logs api

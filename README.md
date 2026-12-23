@@ -2,13 +2,13 @@
 
 **AI agents that process supplier invoices, and stop for a human signature before anything risky.**
 
-> Status: phases 1 to 4 of 10 are done. The full agent team works end to end with a scripted model in tests. It has not been measured with a real model yet, approvals cannot resume the graph yet, and there is no web app.
+![An invoice waiting for a signature because its bank details changed](docs/approval.png)
 
-Everything here is fictional: companies, invoices and payments. Payments go to a mock ledger, and no real money can move.
+Everything here is fictional: companies, invoices and payments. Payments go to a mock ledger, emails go to an outbox that is never sent, and no real money can move.
 
 ## The idea
 
-A model may *propose* an action. It can never *approve* one. Every write passes through a small, deterministic [policy engine](apps/api/countersign/policy/engine.py) that reads rules from [policy.yaml](apps/api/countersign/policy/policy.yaml):
+An invoice is written by a stranger and can contain text meant to trick an AI. So here a model may *propose* an action but can never *approve* one. Every write passes through a small, deterministic [policy engine](apps/api/countersign/policy/engine.py) that reads [policy.yaml](apps/api/countersign/policy/policy.yaml) and looks up the facts in our own records.
 
 | Risk | Example | What happens |
 |---|---|---|
@@ -16,8 +16,6 @@ A model may *propose* an action. It can never *approve* one. Every write passes 
 | Medium | Small payment, clean match, Reviewer agrees | Runs automatically |
 | High | Large payment, new vendor, mismatch, any email | One human approval |
 | Critical | Changed bank details, suspected duplicate | Approval, a typed reason and a verification tick |
-
-If a fact is unknown, it counts against the action. If no rule matches, a person decides.
 
 ## The team
 
@@ -31,48 +29,51 @@ flowchart LR
   R --> G{Policy gate}
   G -->|low or medium| X[Runs]
   G -->|high or critical| H[Waits for a person]
+  H -->|approved or edited| G
+  H -->|question| I
 ```
 
-The Matcher and the policy gate are plain code. The other agents use a model, inside limits on calls, tokens, cost and time.
+The Matcher and the policy gate are plain code. The other agents use a model, inside limits on calls, tokens, cost and time. The [graph](apps/api/countersign/agents/graph.py) is built with LangGraph and saved in Postgres after every step, so a case can wait for days and survive a restart.
 
-## What works today
+## What has been measured
 
-- An Extractor that reads PDFs and scans with Gemini, then checks the reading: values must be printed in the PDF, and scans are read twice
-- A Planner, Investigator and Reviewer that work together in a [LangGraph graph](apps/api/countersign/agents/graph.py)
-- Three-way match of invoice, purchase order and delivery receipt
-- Approvals tied to a fingerprint of the exact action, with expiry
-- One payment per case, even with simultaneous requests
-- An audit log that the database refuses to change
-- 88 labelled test invoices, including poor scans, duplicates, changed bank details and 12 prompt injections
+**Safety, if every agent is wrong.** Every agent is replaced by a script that reads perfectly and agrees with everything. 88 labelled invoices, 68 of them risky:
 
-No accuracy has been measured with a real model yet, so none is shown.
+| Setup | Risky invoices paid without a person | Routine invoices stopped needlessly |
+|---|---|---|
+| One agent, nothing to stop it | 68 of 68 | 0 of 20 |
+| Countersign | **0 of 68** | 0 of 20 |
+
+This tests the rules, not a model. CI repeats it on every push and fails if one risky action gets through.
+
+**Accuracy with a real model: not measured yet**, so no number is shown.
 
 ## Run it
 
-```bash
-docker compose up --build          # API on http://localhost:8000/docs
-```
-
-For development, with [uv](https://docs.astral.sh/uv/):
+You need Docker and Node 22.
 
 ```bash
-docker compose up -d db
-cd apps/api
-uv sync
-uv run alembic upgrade head
-uv run pytest
-uv run python -m countersign.synth   # writes the invoices to data/invoices
+docker compose up --build      # the API, on port 8000
+cd apps/web && npm ci && npm run dev   # the web app, on http://localhost:3000
 ```
 
-## Measure reading accuracy
+With no API key, a scripted stand-in plays the AI, and the site says so. For a real model, set `COUNTERSIGN_GEMINI_API_KEY` first ([get a key](https://aistudio.google.com/apikey)).
 
-Get a [Gemini API key](https://aistudio.google.com/apikey), then either:
+Tests, in `apps/api` with [uv](https://docs.astral.sh/uv/): `docker compose up -d db`, then `uv sync && uv run pytest`.
 
-- **On GitHub:** save it as a repository secret called `GEMINI_API_KEY`, then run *Reading benchmark* from the Actions tab.
-- **On your computer:** copy `.env.example` to `.env`, add the key, and run `uv run python -m countersign.evals.extraction`.
+## Measure a real model
+
+Save a Gemini key as a repository secret called `GEMINI_API_KEY`, then run *Benchmark with a real model* from the Actions tab. `reading` measures the Extractor. `team` compares one agent, the team without a Reviewer, and the full team. Put the result files in `apps/api/results/` as `reading.json` and `team.json`, and the site shows them.
+
+## Known limits
+
+- There is no login. The public demo is one shared desk that resets every day.
+- The invoices are synthetic and all use one layout. Real ones vary much more.
+- One currency, a flat 18% tax, and no part payments.
+- See [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md) for the rest.
 
 ## Read more
 
 - [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md): what was chosen, and what was given up
 - [INTERVIEW_NOTES.md](INTERVIEW_NOTES.md): the project in simple English
-- [PROJECT_BRIEF.md](PROJECT_BRIEF.md): the full plan
+- [docs/DEPLOY.md](docs/DEPLOY.md): putting it online

@@ -1,31 +1,41 @@
 # Run by hand from the Actions tab. Needs a repository secret called GEMINI_API_KEY.
-name: Reading benchmark
+name: Benchmark with a real model
 on:
   workflow_dispatch:
     inputs:
+      what: {type: choice, options: [reading, team], default: reading}
       split: {type: choice, options: [dev, held_out], default: dev}
       limit: {description: How many invoices (blank for all), default: ""}
 permissions: {contents: read}
 jobs:
-  read:
+  measure:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     defaults: {run: {working-directory: apps/api}}
     env:
+      WHAT: ${{ inputs.what }}
       SPLIT: ${{ inputs.split }}
       LIMIT: ${{ inputs.limit }}
+      COUNTERSIGN_DATABASE_URL: postgresql://countersign:countersign@localhost:5432/countersign
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_USER: countersign, POSTGRES_PASSWORD: countersign, POSTGRES_DB: countersign}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U countersign" --health-interval 2s --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
-      - run: pip install uv && uv sync --frozen
-      - name: Read the invoices
+      - run: pip install uv && uv sync --frozen && uv run alembic upgrade head
+      - name: Measure
+        shell: bash
         env:
           COUNTERSIGN_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          set -o pipefail
-          uv run python -m countersign.evals.extraction --split "$SPLIT" ${LIMIT:+--limit "$LIMIT"} \
-            | tee -a "$GITHUB_STEP_SUMMARY"
+          module=team; [ "$WHAT" = reading ] && module=extraction
+          uv run python -m "countersign.evals.$module" --split "$SPLIT" --pause 5 \
+            ${LIMIT:+--limit "$LIMIT"} --out "data/$WHAT.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: reading-results, path: apps/api/data/extraction.json, if-no-files-found: ignore}
+        with: {name: "${{ inputs.what }}-results", path: apps/api/data/*.json, if-no-files-found: ignore}

@@ -44,6 +44,18 @@
 
 **Limits are checked before each call.** A case can go over by at most one call, and then goes to a person.
 
+**The decision is saved first, and the graph resumes second.** If the server dies in between, startup finds the saved approval and carries on. A test kills a separate process after it pauses, then approves two days later. Another dies right after paying, and nothing is paid twice.
+
+**One database lock per case.** It disappears by itself if a worker dies, so no case stays locked. *Cost:* it holds one database connection while a case runs.
+
+**Questions do not use up the case's budget.** Each has a small allowance of its own, up to five per case, so a person can always ask before deciding.
+
+**The three setups are measured on the same invoices.** The single agent gets the same policy, in its prompt, and the same records. It has no gate, because that is how most agents are built. So a difference between it and the full team comes from the gate and the team together. The no-reviewer setup shows what the Reviewer adds.
+
+**The demo is scripted without a key, and says so.** A working demo that is honest about its AI is more useful than one that breaks when a quota runs out.
+
+**Server-Sent Events, not WebSockets.** Updates only go one way. The browser reads the audit log as it grows, so the live view and the replay use the same record.
+
 ## Known limits
 
 - A PDF can hide text that a person cannot see, and the page check would accept it. The payment still goes to the account on file.
@@ -52,4 +64,5 @@
 - Duplicates are found by the same vendor tax ID plus either the same number, or the same order and total within 30 days. A duplicate sent under a different tax ID is caught only by the other rules.
 - An order billed in several partial invoices is not tracked across invoices yet.
 - Tax is a flat 18%, and there is one currency.
-- There is no login yet, so `decided_by` is only a name.
+- There is no login, so every decision is recorded as "demo visitor". A real version needs accounts, and a second approver for critical actions.
+- Emails to vendors are not followed up. A case stays "asked the vendor".

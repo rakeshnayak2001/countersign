@@ -14,6 +14,10 @@ services:
     build: apps/api
     environment:
       COUNTERSIGN_DATABASE_URL: postgresql+psycopg://countersign:countersign@db:5432/countersign
+      COUNTERSIGN_GEMINI_API_KEY: ${COUNTERSIGN_GEMINI_API_KEY:-}
+      COUNTERSIGN_RUNS_PER_HOUR: ${COUNTERSIGN_RUNS_PER_HOUR:-30}
+      COUNTERSIGN_CHANGES_PER_HOUR: ${COUNTERSIGN_CHANGES_PER_HOUR:-120}
+      COUNTERSIGN_DEMO_STEP_SECONDS: ${COUNTERSIGN_DEMO_STEP_SECONDS:-0.7}
     ports: ["8000:8000"]
     depends_on:
       db: {condition: service_healthy}

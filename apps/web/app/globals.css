@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ledger: #e4ebe3;
+  --color-sheet: #fbfcf9;
+  --color-ink: #17251e;
+  --color-faded: #51625a;
+  --color-rule: #b9c7bc;
+  --color-sign: #3b2fb8;
+  --color-stop: #9c2a1d;
+  --font-serif: "Literata Variable", Georgia, serif;
+  --font-figures: "Spline Sans Mono Variable", ui-monospace, monospace;
+  --radius-*: initial;
+}
+
+@layer base {
+  html { background: var(--color-ledger); color: var(--color-ink); scrollbar-gutter: stable; }
+  body { font-family: var(--font-serif); font-size: 1.0625rem; line-height: 1.6; }
+  h1, h2, h3 { font-weight: 560; line-height: 1.15; letter-spacing: -0.012em; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.55; }
+  :focus-visible { outline: 3px solid var(--color-sign); outline-offset: 2px; }
+  input, textarea { background: #fff; border: 1px solid var(--color-faded); padding: 0.5rem 0.65rem; width: 100%; font: inherit; }
+}
+
+@layer components {
+  .figures { font-family: var(--font-figures); font-size: 0.93em; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .button { border: 1px solid var(--color-ink); padding: 0.45rem 0.95rem; background: transparent; min-height: 2.75rem; display: inline-flex; align-items: center; }
+  .button:hover:not(:disabled) { background: var(--color-ink); color: var(--color-sheet); }
+  .button-main { background: var(--color-ink); color: var(--color-sheet); }
+  .button-main:hover:not(:disabled) { background: #000; }
+  .link { text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  .link:hover { text-decoration-thickness: 2px; }
+}
+
+.pen { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.pen-signed { stroke-dashoffset: 0; transition: stroke-dashoffset 1s cubic-bezier(0.45, 0.05, 0.4, 1); }
+
+/* The landing page invoice: each stage marks the part being checked. */
+.mark { transition: background-color 0.35s, box-shadow 0.35s; }
+.mark-on { background: color-mix(in srgb, var(--color-rule) 55%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-rule) 55%, transparent); }
+.mark-stop { background: #f3d9d3; box-shadow: 0 0 0 5px #f3d9d3; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

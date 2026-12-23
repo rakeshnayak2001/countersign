@@ -35,17 +35,20 @@ def test_health_meta_and_policy(client):
     assert client.get("/policy").json()["rules"]
 
 
-def test_the_demo_has_twelve_cases_and_does_not_leak_answers(client):
+def test_the_demo_has_twelve_new_cases_and_does_not_leak_answers(client):
     cases = client.get("/cases").json()
-    assert len(cases) == 12
-    assert {c["status"] for c in cases} == {"new"}
-    assert all(c["vendor"] is None for c in cases)  # nothing has been read yet
-    assert "suspicious" not in client.get(f"/cases/{cases[0]['id']}").text
+    assert len(cases) == 13
+    fresh = [c for c in cases if c["status"] == "new"]
+    assert len(fresh) == 12
+    assert all(c["vendor"] is None for c in fresh)  # nothing has been read yet
+    assert "doubt" not in client.get(f"/cases/{fresh[0]['id']}").text
 
 
 def test_every_demo_case_ends_as_expected(client):
     outcomes = {}
-    for case in client.get("/cases").json():
+    for case in reversed(client.get("/cases").json()):  # the duplicate comes first
+        if case["status"] != "new":
+            continue
         client.post(f"/cases/{case['id']}/run")
         done = client.get(f"/cases/{case['id']}").json()
         outcomes.setdefault(case["about"], []).append((done["status"], done["risk"]))
@@ -120,7 +123,7 @@ def test_reset_and_limits(client, monkeypatch):
     run(client, "A routine invoice")
     assert client.post("/reset").status_code == 200
     with SessionLocal() as session:
-        assert session.scalars(select(Payment)).all() == []
+        assert len(session.scalars(select(Payment)).all()) == 1  # only the one from last week
     monkeypatch.setattr(settings, "runs_per_hour", 2)
     assert client.post(f"/cases/{find(client, 'Looks familiar')}/run").status_code == 429
 
