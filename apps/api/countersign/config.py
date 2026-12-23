@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     daily_cost_usd: float = 1.0  # for everyone together
 
     # The public demo
-    web_origins: list[str] = ["http://localhost:3000"]
+    web_origins: list[str] = ["http://localhost:3000", "https://countersign-psi.vercel.app"]
     demo_step_seconds: float = 0.7  # the scripted AI pauses so people can follow along
     reset_after_hours: int = 24
     runs_per_hour: int = 30  # per visitor

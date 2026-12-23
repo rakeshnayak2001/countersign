@@ -2,6 +2,8 @@
 
 **AI agents that process supplier invoices, and stop for a human signature before anything risky.**
 
+**Try it: [countersign-psi.vercel.app](https://countersign-psi.vercel.app)**
+
 ![An invoice waiting for a signature because its bank details changed](docs/approval.png)
 
 Everything here is fictional: companies, invoices and payments. Payments go to a mock ledger, emails go to an outbox that is never sent, and no real money can move.

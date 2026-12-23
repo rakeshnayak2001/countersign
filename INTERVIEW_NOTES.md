@@ -52,6 +52,9 @@ Covers the whole project. Updated after each phase.
 
 ## Likely questions
 
+**Tell me about a bug you found in production.**
+On the first deployment, the API never started. The database showed several servers waiting for each other. One was building an index, which waits for every running query. The others were waiting for their turn *inside* a query. So nobody could move. I wrote a test that starts five servers on an empty database, saw it fail, then changed the wait: each server now asks for the lock, lets go and tries again.
+
 **What happens if the server dies while waiting for approval?**
 Nothing is lost. The state is in Postgres. I have a test that kills the process, starts a new one two days later, approves, and checks that exactly one payment was made.
 

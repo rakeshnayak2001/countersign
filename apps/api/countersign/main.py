@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -46,13 +47,21 @@ def now() -> datetime:
 
 
 def prepare_database(saver: PostgresSaver) -> None:
-    """Creates or updates the tables, one server at a time."""
-    with engine.begin() as connection:
-        connection.execute(text("select pg_advisory_xact_lock(4823)"))
-        config = Config(ROOT / "alembic.ini")
-        config.set_main_option("script_location", str(ROOT / "migrations"))
-        command.upgrade(config, "head")
-        saver.setup()
+    """Creates or updates the tables, one server at a time.
+
+    Servers ask for the lock again and again instead of waiting inside one query. Building an
+    index waits for every running query, so a waiting query would block the server it waits for.
+    """
+    for _ in range(300):
+        with engine.begin() as connection:
+            if connection.scalar(text("select pg_try_advisory_xact_lock(4823)")):
+                config = Config(ROOT / "alembic.ini")
+                config.set_main_option("script_location", str(ROOT / "migrations"))
+                command.upgrade(config, "head")
+                saver.setup()
+                return
+        time.sleep(0.2)
+    raise RuntimeError("another server has been preparing the database for over a minute")
 
 
 @asynccontextmanager
