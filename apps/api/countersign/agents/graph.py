@@ -10,7 +10,7 @@ plain JSON, so it can be saved and resumed.
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
 from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, StateGraph
@@ -378,5 +378,4 @@ def run_case(team: Team, case_id: int) -> CaseState:
     except Exception:
         _give_to_person(team, case_id, "Something went wrong inside Countersign.", start)
         raise
-    final: CaseState = result
-    return final
+    return cast(CaseState, result)

@@ -189,6 +189,8 @@ def test_a_bad_reading_is_retried_once_and_can_recover(desk):
     script = Script(CLEAN, reads=[wrong])
     assert desk(CLEAN, script)["outcome"] == "paid"
     assert script.count(CopiedInvoice) == 2
+    events = [e.event for e in rows(desk, AuditEvent) if e.event in ("extracted", "matched")]
+    assert events == ["extracted", "matched"] * 2  # new facts are matched again
 
 
 def test_a_reading_that_stays_bad_goes_to_a_person(desk):
