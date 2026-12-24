@@ -121,5 +121,8 @@ I broke the code in seventeen ways, such as removing the locks and skipping the 
 **Is it real data?**
 No. I generate 88 fictional invoices with known right answers. 20 are kept aside and never used for tuning.
 
+**What does the animation do?**
+It shows state. Cards move between columns when a case changes, a light passes over the page while an agent reads it, and the signature is drawn before the payment is sent. People who turn off motion get the same information without the movement.
+
 **What are its weak points?**
 See "Known limits" in `DESIGN_DECISIONS.md`. Naming them yourself is a good sign in an interview.

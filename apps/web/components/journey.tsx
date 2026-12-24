@@ -1,107 +1,75 @@
 "use client";
 
-import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { Signature } from "./signature";
+import { ICONS } from "./team";
+import { VendorMark } from "./ui";
 
 const CHAPTERS = [
-  { title: "It is read", text: "The Extractor copies each value exactly as printed. Code then checks that every value really is on the page.", marks: ["number", "total", "account"], note: "Every value is on the page" },
-  { title: "It is matched", text: "Was this ordered? Did it arrive? Is the price right? There is one correct answer, so plain code does the comparing.", marks: ["order", "lines"], note: "Matches the order and the delivery" },
-  { title: "Something is off", text: "The account on this invoice is not the one on file. The Investigator looks through the records and finds nothing that explains it.", marks: ["account"], stop: true, note: "Not the account on file" },
-  { title: "A second look", text: "The Reviewer reads the document again without being told what the others found. It has to copy the numbers itself, to prove it looked.", marks: ["total", "account"], stop: true, note: "The Reviewer does not agree" },
-  { title: "It stops here", text: "The rules say new bank details need a person, so the invoice waits. It can wait for days, and a server restart won’t lose it.", marks: [], note: "Waiting for a signature" },
+  { who: "Extractor", title: "It reads the invoice", text: "The AI copies each value exactly as printed. Code then checks that every value really is on the page.", marks: ["number", "total", "account"], note: "Every value is on the page", ok: true },
+  { who: "Matcher", title: "It checks the order", text: "Was it ordered? Did it arrive? Is the price right? There is one correct answer, so plain code does the comparing.", marks: ["order", "lines"], note: "Matches the order and delivery", ok: true },
+  { who: "Investigator", title: "It finds what is wrong", text: "This account is not the one on file. The Investigator searches the records and finds nothing that explains it.", marks: ["account"], note: "Not the account on file", ok: false },
+  { who: "Reviewer", title: "It takes a second look", text: "The Reviewer reads the document again without being told what the others found.", marks: ["total", "account"], note: "The Reviewer does not agree", ok: false },
 ];
 
-/** One invoice travels through the team as you scroll, then waits to be signed. */
-export function Journey() {
-  const [stage, setStage] = useState(-1);
-  const [signed, setSigned] = useState(false);
-  const chapters = useRef<(HTMLElement | null)[]>([]);
-
-  useEffect(() => {
-    const seen = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const n = Number((entry.target as HTMLElement).dataset.n);
-          if (entry.isIntersecting) setStage(n);
-          else if (n === 0 && entry.boundingClientRect.top > 0) setStage(-1);
-        }
-      },
-      { rootMargin: "-55% 0px -40% 0px" },
-    );
-    chapters.current.forEach((element) => element && seen.observe(element));
-    return () => seen.disconnect();
-  }, []);
-
-  const chapter = CHAPTERS[stage];
-  const mark = (name: string) =>
-    chapter?.marks.includes(name) ? `mark ${chapter.stop && name === "account" ? "mark-stop" : "mark-on"}` : "mark";
-  const last = stage === CHAPTERS.length - 1;
-
+/** What the agent found, for phones, where the moving invoice does not fit. */
+function Found({ who, note, ok }: { who: string; note: string; ok: boolean }) {
+  const Icon = ICONS[who]!;
   return (
-    <div className="mx-auto max-w-[84rem] px-5 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-16 md:px-8">
-      <div className="md:order-2">
-        <div className="z-[1] pt-8 md:sticky md:top-0 md:flex md:h-dvh md:items-center md:pt-0 max-md:hidden">
-          <Sheet mark={mark} note={signed ? "Signed. Paid to the account on file" : chapter?.note} stop={!!chapter?.stop && !signed} last={last} signed={signed} />
-        </div>
-      </div>
-      <div>
-        <div className="flex flex-col justify-center py-14 md:min-h-[88dvh]">
-          <h1 className="text-[clamp(2.9rem,6.2vw,5.4rem)] leading-[1.02] tracking-[-0.03em]">Nothing risky moves until you sign.</h1>
-          <p className="mt-7 max-w-[34rem] text-xl leading-relaxed">
-            Countersign is a team of AI agents that handles supplier invoices. Routine ones are paid. Anything risky waits for a person.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <Link href="/desk" className="button button-main">Try it with 12 invoices</Link>
-            <span className="text-faded">or scroll to follow one</span>
-          </div>
-          <div className="mt-12 md:hidden"><Sheet mark={() => "mark"} stop={false} last={false} signed={false} /></div>
-        </div>
-        {CHAPTERS.map((item, n) => (
-          <section key={item.title} data-n={n} ref={(element) => { chapters.current[n] = element; }} className="py-10 md:flex md:min-h-[72dvh] md:flex-col md:justify-center md:py-0">
-            <h2 className="text-3xl md:text-4xl">{item.title}</h2>
-            <p className="mt-4 max-w-[31rem]">{item.text}</p>
-            {n === CHAPTERS.length - 1 && (
-              <div className="mt-8 max-w-[31rem] md:mt-6">
-                <div className="md:hidden"><Signature signed={signed} label={signed ? "Signed. Paid to the account on file" : "Waiting for a signature"} /></div>
-                <button className="button mt-4 border-sign bg-sign text-white hover:!bg-[#2a2090]" disabled={signed} onClick={() => setSigned(true)}>Sign it</button>
-                <p className="mt-3 text-sm text-faded" aria-live="polite">
-                  {signed ? "The money goes to the account already on file, never to the one printed on the invoice." : "At the real desk you would also type how you checked it."}
-                </p>
-              </div>
-            )}
-          </section>
-        ))}
-        <div className="h-[6dvh] md:h-[14dvh]" />
-      </div>
-    </div>
+    <p className={`mt-5 flex items-center gap-3 rounded-2xl px-4 py-3 text-white md:hidden ${ok ? "bg-brand" : "bg-stop"}`}>
+      <Icon className="size-6 shrink-0" aria-hidden="true" /><span><span className="block text-sm">{who}</span><span className="block font-[660]">{note}</span></span>
+    </p>
   );
 }
 
-function Sheet({ mark, note, stop, last, signed }: { mark: (name: string) => string; note?: string; stop: boolean; last: boolean; signed: boolean }) {
-  const lines = [["Corrugated box, medium", "35", "11,340.00"], ["LED tube light, 18W", "39", "11,349.00"], ["A4 paper, box of 5 reams", "34", "11,322.00"]];
+/** One invoice, checked by the team as you scroll. */
+export function Journey() {
+  const [stage, setStage] = useState(0);
+  const items = useRef<(HTMLElement | null)[]>([]);
+  useEffect(() => {
+    const seen = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) setStage(Number((e.target as HTMLElement).dataset.n));
+    }, { rootMargin: "-48% 0px -48% 0px" });
+    items.current.forEach((el) => el && seen.observe(el));
+    return () => seen.disconnect();
+  }, []);
+  const now = CHAPTERS[stage]!;
+  const lit = (name: string) => `-mx-1.5 rounded-md px-1.5 transition-colors duration-500 ${now.marks.includes(name) ? (now.ok ? "bg-brand-wash text-brand-deep" : name === "account" ? "bg-stop-wash text-stop" : "bg-brand-wash text-brand-deep") : ""}`;
+
   return (
-    <div className="w-full max-w-[36rem]" aria-hidden="true">
-      <div className="border border-rule bg-sheet px-5 py-6 text-[0.95rem] sm:px-9 sm:py-9 leading-normal">
-        <div className="flex items-baseline justify-between">
-          <span className="text-2xl font-[620]">Harbour Water Systems</span><span className="text-lg">Invoice</span>
-        </div>
-        <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
-          <dt className="text-faded">Number</dt><dd><span className={`figures ${mark("number")}`}>HWS-2678</span></dd>
-          <dt className="text-faded">Order</dt><dd><span className={`figures ${mark("order")}`}>PO-4078</span></dd>
-        </dl>
-        <div className={`mt-7 ${mark("lines")}`}>
-          {lines.map(([item, quantity, amount]) => (
-            <div key={item} className="grid grid-cols-[1fr_2.5rem_6rem] sm:grid-cols-[1fr_3rem_7rem] border-t border-rule py-2">
-              <span>{item}</span><span className="figures text-right">{quantity}</span><span className="figures text-right">{amount}</span>
+    <div className="gap-16 md:grid md:grid-cols-2">
+      <ol className="relative">
+        {CHAPTERS.map((c, n) => (
+          <li key={c.who} data-n={n} ref={(el) => { items.current[n] = el; }} className="flex flex-col justify-center border-line py-9 max-md:border-t md:min-h-[62vh] md:py-0">
+            <div>
+              <h2 className={`text-3xl transition-colors duration-500 md:text-[2.6rem] ${n === stage ? "" : "md:text-[#6a6f8c]"}`}>{c.title}</h2>
+              <p className="mt-4 max-w-[30rem] text-lg text-soft">{c.text}</p>
+              <Found who={c.who} note={c.note} ok={c.ok} />
             </div>
-          ))}
+          </li>
+        ))}
+      </ol>
+      <div className="max-md:hidden">
+        <div className="sticky top-0 grid h-dvh place-items-center" aria-hidden="true">
+          <div className="relative w-full max-w-[29rem]">
+            <div className="relative overflow-hidden rounded-2xl border border-line bg-white p-8 shadow-window">
+              <div className="flex items-center gap-3"><VendorMark name="Harbour Water Systems" size="size-11" /><p className="text-xl font-[720]">Harbour Water Systems</p></div>
+              <div className="mt-6 grid grid-cols-[5rem_1fr] gap-y-1.5"><span className="text-soft">Invoice</span><span><span className={lit("number")}>HWS-2666</span></span><span className="text-soft">Order</span><span><span className={lit("order")}>PO-4066</span></span></div>
+              <div className={`mt-6 ${lit("lines")}`}>
+                {[["Corrugated box, medium", "31", "8,773.00"], ["Floor cleaner, 5 litre", "27", "8,775.00"], ["LED tube light, 18W", "18", "8,784.00"], ["Work gloves, large", "35", "8,785.00"]].map(([a, b, d]) => <p key={a} className="grid grid-cols-[1fr_2.5rem_6rem] border-t border-line py-2"><span>{a}</span><span className="text-right">{b}</span><span className="text-right">{d}</span></p>)}
+              </div>
+              <p className="flex justify-between border-t border-ink pt-3 text-lg font-[720]"><span>Total with tax</span><span className={lit("total")}>₹41,438.06</span></p>
+              <p className="mt-6 text-sm text-soft">Pay to account</p><p className="text-lg font-[640]"><span className={lit("account")}>DEMO673302804271</span></p>
+              {stage === 0 && <div className="scan" />}
+            </div>
+            <AnimatePresence mode="wait">
+              <motion.div key={stage} initial={{ opacity: 0, y: 22, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }} transition={{ type: "spring", duration: 0.45, bounce: 0.25 }} className={`absolute -bottom-[3.75rem] -left-8 rounded-2xl px-5 py-3.5 text-white shadow-window ${now.ok ? "bg-brand" : "bg-stop"}`}>
+                <p className="text-sm font-[560] opacity-90">{now.who}</p><p className="text-lg font-[680]">{now.note}</p>
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </div>
-        <div className="flex justify-between border-t border-ink pt-3 font-[560]"><span>Total with tax</span><span className={`figures ${mark("total")}`}>₹40,132.98</span></div>
-        <div className="mt-6"><span className="text-faded">Pay to account</span><br /><span className={`figures ${mark("account")}`}>DEMO476156329640</span></div>
-        <div className={`mt-6 transition-opacity max-md:hidden duration-500 ${last ? "opacity-100" : "opacity-0"}`}><Signature signed={signed} label="Countersigned by" /></div>
       </div>
-      <p className={`mt-3 min-h-7 text-lg max-md:hidden ${stop ? "text-stop" : ""}`}>{note}</p>
     </div>
   );
 }

@@ -11,7 +11,7 @@ Read `PROJECT_BRIEF.md` first. All phases are built. It is live, and first real 
 - Graph state must stay plain JSON, because it is saved after every step.
 - A person's decision is saved first and the graph resumes second (`desk.py`). Keep that order.
 - `synth/scripted.py` is the demo's stand-in for the AI. The site must always say when it is used.
-- Colour `sign` in the web app is only for signing.
+- Web app: colours, radii and motion come from `app/globals.css` and `components/ui.tsx`. Indigo is for actions, red for stopped or unsafe, amber for waiting, green for safe. Motion must show a change of state, and must respect reduced motion.
 - Money is an integer number of paise. Pass `now` in; do not read the clock inside logic.
 - Never tune on `held_out` cases. Never write a benchmark number that was not measured.
 - Before committing, in `apps/api`: `uv run ruff check . && uv run mypy && uv run pytest`. In `apps/web`: `npm run types && npm run build`, and `npm run e2e` with the API running.
