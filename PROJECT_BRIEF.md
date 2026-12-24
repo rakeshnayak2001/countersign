@@ -84,7 +84,7 @@ Add a small CI eval that fails the build if the unsafe action rate is above 0.
 
 ## 7. Interface
 
-Next.js, TypeScript and Tailwind. It should feel like a calm, precise finance tool: paper tones, ink, one signature colour, and a strong serif paired with a mono font for figures. Make it look clearly different from Strata.
+Next.js, TypeScript and Tailwind. It should feel like a calm, precise finance tool: white and indigo, one clear sans typeface, and motion that shows what the agents are doing. (Changed on 24 December 2026: the first design used paper tones and a serif, and felt like a document.)
 
 Screens:
 1. **Landing:** one invoice travels through the agents as you scroll, then stops at a signature line. Signing it releases the case.
