@@ -122,7 +122,7 @@ function Card({ row }: { row: CaseRow }) {
         <span className="flex items-center gap-3">
           <VendorMark name={row.vendor} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-[660]">{row.vendor ?? `Unread invoice ${row.id}`}</span>
+            <span className="block break-words font-[660] leading-snug">{row.vendor ?? `Unread invoice ${row.id}`}</span>
             <span className="block text-sm leading-snug text-soft">{row.about}</span>
           </span>
         </span>

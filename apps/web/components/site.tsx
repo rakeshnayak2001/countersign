@@ -37,19 +37,19 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
     );
   };
   return (
-    <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
-      <header className="border-line bg-white max-lg:border-b lg:border-r">
-        <nav aria-label="Main" className="flex items-center gap-1 px-3 py-3 lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:items-stretch lg:px-4 lg:py-6">
-          <Link href="/" className="mr-auto rounded-lg px-1 lg:mb-7 lg:mr-0 lg:px-2"><Logo /></Link>
+    <div className="min-h-dvh bg-canvas xl:grid xl:grid-cols-[14.5rem_minmax(0,1fr)]">
+      <header className="border-line bg-white max-xl:border-b xl:border-r">
+        <nav aria-label="Main" className="flex items-center gap-1 px-3 py-3 xl:sticky xl:top-0 xl:h-dvh xl:flex-col xl:items-stretch xl:px-4 xl:py-6">
+          <Link href="/" className="mr-auto rounded-lg px-1 xl:mb-7 xl:mr-0 xl:px-2"><Logo /></Link>
           {item("/desk", "Desk", Inbox)}
           {item("/measurements", "Measurements", ChartNoAxesColumn)}
           <a href={REPO} className="flex items-center gap-3 rounded-[10px] px-3 py-2.5 font-[600] text-soft hover:bg-canvas hover:text-ink"><Code className="size-5" aria-hidden="true" /><span className="max-sm:sr-only">Code</span></a>
-          <p className="mt-auto px-2 text-sm leading-snug text-soft max-lg:hidden">Every company, invoice and payment here is fictional. No real money moves.</p>
+          <p className="mt-auto px-2 text-sm leading-snug text-soft max-xl:hidden">Every company, invoice and payment here is fictional. No real money moves.</p>
         </nav>
       </header>
       <main id="main" className="min-w-0 px-4 py-6 sm:px-6 lg:px-9 lg:py-8">
         {children}
-        <p className="mt-10 text-sm text-soft lg:hidden">Every company, invoice and payment here is fictional. No real money moves.</p>
+        <p className="mt-10 text-sm text-soft xl:hidden">Every company, invoice and payment here is fictional. No real money moves.</p>
       </main>
     </div>
   );

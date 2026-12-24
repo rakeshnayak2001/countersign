@@ -4,7 +4,6 @@ import "./globals.css";
 import { Motion } from "@/components/site";
 
 export const metadata: Metadata = {
-  title: { default: "Countersign: AI agents that ask before they pay", template: "%s | Countersign" },
   description: "AI agents that process supplier invoices, and stop for a human signature before anything risky.",
 };
 

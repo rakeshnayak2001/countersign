@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { HeroDemo } from "@/components/hero-demo";
@@ -5,6 +6,8 @@ import { Journey } from "@/components/journey";
 import { RulesTry } from "@/components/rules-try";
 import { SiteHeader } from "@/components/site";
 import { SixtyEight } from "@/components/sixty-eight";
+
+export const metadata: Metadata = { title: "Countersign: AI agents that ask before they pay" };
 
 const wide = "mx-auto max-w-[78rem] px-5 md:px-8";
 
